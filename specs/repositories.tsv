@@ -1,0 +1,55 @@
+checkout	github	commit	commit_date	review	recommendation	aither_issue	py	notebooks	intake
+lightning-ai/LitLogger	Lightning-AI/LitLogger	2d13b0ccf8c9a24b158b35e4d5ba6775116e03f2	2026-12-09	Training	Aither	696	82	0	91
+lightning-ai/LitModels	Lightning-AI/LitModels	f748ed94cfba252a171d723150368e83756ca8e4	2026-12-09	Training	Aither	696	27	0	28
+lightning-ai/LitServe	Lightning-AI/LitServe	78a909361e17bda6674351918d2d0a50f9e8a3b1	2026-12-09	Training	Aither	695	100	0	101
+lightning-ai/dl-fundamentals	Lightning-AI/dl-fundamentals	3074b8c8e993d5a5d7bfc55424d3feef191841c5	2024-02-28	Training	Extract		60	99	163
+lightning-ai/lightning-thunder	Lightning-AI/lightning-thunder	f769850ed62952090cc0a05aebff03cd532930b4	2026-12-18	Training	Drop		212	10	225
+lightning-ai/litAI	Lightning-AI/litAI	5dde1e710a89da8ff4f4fc8ae2c21ac5d8bc56fd	2026-12-09	Training	Aither	699	15	0	16
+lightning-ai/litData	Lightning-AI/litData	4db4e823dcab39ebacf28b2251970b95688041b6	2026-12-22	Training	Keep	694	275	1	302
+lightning-ai/litgpt	Lightning-AI/litgpt	5eb8e7c8be7a6c9421f6443c6a2494253ccca26d	2026-12-09	Training	Extract	695	137	0	146
+lightning-ai/litperf	Lightning-AI/litperf	41110cae2090dfc3e50a56d3a0ffdf9bf4a7a544	2025-07-26	Training	Drop		3	0	4
+lightning-ai/litracer	Lightning-AI/litracer	52b88f81087fae57a3208a661ad4c161d2784cfe	2026-12-03	Training	Drop	694	1	0	2
+lightning-ai/probot	Lightning-AI/probot	dcf215838f6191060f17694c92dde8599e59bd5e	2026-08-18	Training	Drop		0	0	0
+lightning-ai/pytorch-lightning	Lightning-AI/pytorch-lightning	a90b8516bb06ffc0ccb182016dc076d2deaed6de	2026-12-18	Training	Keep		649	1	768
+lightning-ai/sdk	Lightning-AI/sdk	eca51c156d81c9a130ae4aa305df494198767484	2026-12-16	Training	Aither	698	58	0	60
+lightning-ai/skills	Lightning-AI/skills	01854ece2b9a26a4d27627cba3b8db8bfda3a06d	2026-10-14	Training	Aither	698	12	0	33
+lightning-ai/skypilot	Lightning-AI/skypilot	9c24856dc3e8fb0935dc5905625fb6a2021c0d16	2026-04-03	Training	Aither	698	922	1	974
+lightning-ai/torchmetrics	Lightning-AI/torchmetrics	1802f1d2798181cb3deca1fb9c406e0c1dcd4b52	2026-12-07	Training	Keep		575	0	582
+lightning-ai/tutorials	Lightning-AI/tutorials	15817658a2d63afa338b9e1cd8454fb98d746fac	2025-08-04	Training	Extract		26	0	27
+pymc/aeppl	pymc-devs/aeppl	0f06fe9bfcb0ab85403a5b2fecad3434ef8c6c60	2022-10-04	Posterior	Drop		35	1	38
+pymc/bartrs	pymc-devs/bartrs	2a58176e143f37eb49de6eb9fbdac6c063e8e688	2026-11-12	Posterior	Extract		9	0	9
+pymc/mcbackend	pymc-devs/mcbackend	b37b3a6ff6cf3e2facb0b220bcb8cd56fd611526	2026-01-27	Posterior	Aither	697	17	0	18
+pymc/numba-sparse	pymc-devs/numba-sparse	0a5141827623458336e8f59d5a163811b893d728	2026-01-29	Posterior	Drop		0	0	0
+pymc/nutpie	pymc-devs/nutpie	697ee7ace258018e2c1293fb9e9905617f5e8738	2026-12-17	Posterior	Keep		34	0	42
+pymc/nuts-rs	pymc-devs/nuts-rs	67fe05abea520ae77531da11625297c5b1cdeed0	2026-11-05	Posterior	Keep		0	0	0
+pymc/ptgp	pymc-devs/ptgp	46921056ca7f7608ea2438b3afad5c689715742d	2026-12-17	Posterior	Extract		95	2	123
+pymc/pymc	pymc-devs/pymc	75976c6bef6c0c0cfee7a7a4c83725acecca40c4	2026-12-22	Posterior	Keep		263	7	276
+pymc/pymc-agent-skills	pymc-devs/pymc-agent-skills	a88315199d93f74a3eda2f9825bbc44d8f478f7d	2026-12-15	Posterior	Drop		5	0	30
+pymc/pymc-bart	pymc-devs/pymc-bart	0fd935a4226d67c3aee8965794d209e2a5dc6bc5	2026-12-22	Posterior	Extract		10	0	11
+pymc/pymc-elicito	pymc-devs/pymc-elicito	4522a8559d0291db0f047182850940c4db4809a3	2025-12-05	Posterior	Drop		8	0	9
+pymc/pymc-examples	pymc-devs/pymc-examples	c23d58303915da3397656663001551af83bdf65e	2026-12-15	Posterior	Extract		12	145	302
+pymc/pymc-extras	pymc-devs/pymc-extras	dec1ab9c6054b19bfd0f054d740ac05fa6e1a550	2026-12-21	Posterior	Extract		233	12	247
+pymc/pymc-hmm	pymc-devs/pymc-hmm	85375b4c18c91984417e6efd37130ca741aadf7d	2023-02-03	Posterior	Extract		13	3	18
+pymc/pymc-model-catalogue	pymc-devs/pymc-model-catalogue	3cde20eaecd6b57b94a2d46f7833ba8b09f83610	2026-12-21	Posterior	Keep		368	0	375
+pymc/pymc-prop	pymc-devs/pymc-prop	d5a705554be657aec0e0e3b8d1190d167d97dbfa	2026-11-11	Posterior	Drop		21	3	25
+pymc/pymc_workflow_analyzer	pymc-devs/pymc_workflow_analyzer	da2ea30336e0b16806636458217cb91056692b7a	2023-11-11	Posterior	Aither	700	8	0	9
+pymc/pytensor	pymc-devs/pytensor	76c1f9ed16102f48e968d66e915c753d24bf49c8	2026-12-22	Posterior	Keep		863	10	917
+pymc/pytensor-ml	pymc-devs/pytensor-ml	6af24a7d17832d341fcd0899863b863ff46464f6	2026-12-21	Posterior	Extract		168	9	181
+pymc/sunode	pymc-devs/sunode	69a1c432259bd351b4b1ae048c3cacd82244d719	2024-05-13	Posterior	Extract		21	2	24
+pymc/symbolic-pymc	pymc-devs/symbolic-pymc	84e8d612c714f502f8d188c1766498f4ff7beecf	2020-09-01	Posterior	Drop		54	0	59
+pyro/Pyro-M5-Starter-Kit	pyro-ppl/Pyro-M5-Starter-Kit	208233227184ad71bafb5ac00789826c75fbaf4d	2020-04-07	Effects	Extract		7	0	7
+pyro/brmp	pyro-ppl/brmp	2acaf424598b9fdb8698f111e827b183d52f9ac3	2020-11-18	Effects	Extract		17	3	20
+pyro/datasets	pyro-ppl/datasets	40fb5134e7febf7c9ba82efd9df5b9b4503e9397	2025-03-15	Effects	Drop		0	0	0
+pyro/funsor	pyro-ppl/funsor	d9ceb0d3c6add16950138f781f2e5a7ee3df521f	2026-08-03	Effects	Extract		117	1	119
+pyro/numpyro	pyro-ppl/numpyro	7d2a1d771f407bcf062ea3a2d8a6b3c37aa8494e	2026-12-22	Effects	Keep		203	26	233
+pyro/pyro	pyro-ppl/pyro	626f295e8ed46a6b6c17b92658a76590927a9975	2026-12-22	Effects	Keep		629	55	685
+pyro/pyro-api	pyro-ppl/pyro-api	04b2e8811ef8036f04cd6d280fe82bc6de1611ce	2022-02-13	Effects	Extract		13	0	15
+pyro/pyro-models	pyro-ppl/pyro-models	b9e6ae6271e6cd622fbb4d34d67c450d5a954c9b	2020-09-23	Effects	Drop		130	0	131
+pyro/pyroed	pyro-ppl/pyroed	c549bd9dc9511e2199ff55fb2c86f84226b9b1c2	2022-03-27	Effects	Drop		19	3	23
+rust-ml/autodiff-examples	rust-ml/autodiff-examples	37b5cea4cf013ba0f464ec6691cfbcd5b3520c68	2023-02-23	Pipeline	Extract		0	0	0
+rust-ml/linfa	rust-ml/linfa	a2cb7083d53a05dbf9982a842c4fceef2b90de69	2026-12-18	Pipeline	Keep		1	0	1
+rust-ml/linfa-linalg	rust-ml/linfa-linalg	3fde8fb897709280c8b273568aee981c370d9673	2026-12-12	Pipeline	Extract		0	0	0
+scikit-learn/examples-data	scikit-learn/examples-data	ceeea95c6a67e49133a08e24d63a2534a0eca3cf	2025-01-27	Pipeline	Drop		0	0	0
+scikit-learn/ml-benchmarks	scikit-learn/ml-benchmarks	895f25e6326b8bef72bc3cf8063ca606a551c4a2	2014-07-04	Pipeline	Drop		11	0	11
+scikit-learn/scikit-learn	scikit-learn/scikit-learn	f8b5af7c3b8b4187b2f27417239a2cfda7e332d9	2026-12-22	Pipeline	Keep		1045	0	1201
+scikit-learn/scikit-learn-benchmarks	scikit-learn/scikit-learn-benchmarks	2d213454e8168dfabae6256cb5c85fc50a3bdb31	2026-07-22	Pipeline	Extract		0	0	0
