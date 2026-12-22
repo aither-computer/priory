@@ -10,6 +10,12 @@ Read the [charter](specs/Charter.md) and [first capability packet](specs/CL-PIPE
 
 For model checking and site work, run `devenv shell` from this directory. `devenv.lock` pins the environment inputs; the shell provides Java, the hash-pinned TLA+ tools in `$TLA_JAR`, Node, Git, coreutils and the existing Rust toolchain. The first provision needs network access. `devenv tasks run priory:test` checks the environment and host fixture, not the specifications. Follow the [separate TLC replay](specs/README.md#replaying-the-specifications). Neither an upstream Python environment nor Cloudflare credentials are needed for review.
 
+## Graphify
+
+[Hosted Graphify](https://docs.graphify.com/integrations/overview) helps trace Python and Rust callers. The project [MCP entry](.mcp.json) uses Streamable HTTP with per-user OAuth. From a trusted checkout, start OMP or Claude Code at the repository root. For a dedicated session with OMP installed, use `devenv --profile graphify shell -- priory-graph`. This limits MCP discovery to Graphify for that session without changing other servers. No Graphify CLI, API key or CI access is required.
+
+Sign in yourself and select the intended workspace. In [Repositories](https://app.graphify.com), grant access only to approved repositories and wait for **Indexed**. Organization installs may require owner approval. Ask the assistant to check `setup_status`, list available workspaces and repositories, then trace a caller in the selected repository and verify the cited source. Hosted indexing does not see ignored `research/` clones. Follow the [source retirement rules](specs/README.md#source-tracing-and-retirement) even when no graph is available.
+
 ## Rust portability CI
 
 Every pull request gets one [GitHub Actions job per target](.github/workflows/ci.yml). Edit [the shared target list](ci/targets.json) once for devenv, CI and the website. The base must support allocation-free `no_std` inference; [the requirements](PLAN.md#portable-inference-requirements) distinguish portable model data from a training checkpoint.

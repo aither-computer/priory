@@ -46,6 +46,15 @@ Age is evidence, not the rule. For example, the checkout of `brmp` dates to 2020
 
 `role` is a path-based reading hint, not a semantic classification. `lines` counts physical lines except notebooks, where it counts code cell source lines. Definition counts include nested classes and synchronous/asynchronous functions; they omit unparsed cells. `parsed`, `py314`, `legacy`, `ipython`, `incomplete:<indices>` and `no-code` describe the syntax pass. `companion` and `marked` describe discovery only. A syntax tree cannot tell us defaults chosen at runtime, decorator behavior, native kernels, or the intent of a test. Do not use file counts as a measure of compatibility.
 
+## Source tracing and retirement
+
+For each source group, put the following in the packet’s reference record. Use [Graphify](../README.md#graphify) for navigation when the repository is indexed. Verify edges against the pinned source, including dynamic dispatch, decorators, native calls and error paths. A graph of a newer default branch is a lead, not a citation for an older release.
+
+1. Record repository, revision, file, line range, symbol, relevant callers and tests. Resolve shared helpers against **all** affected capability IDs. Preserve the reason and owner for exclusions. Do not upload ignored checkouts or private material to fill index gaps.
+2. For every ported behavior, map observations and failure boundaries to named TLA+ actions and properties, bounded TLC cases and negative controls, then to Rust symbols, target and feature combinations, conformance tests and reviewed Anneal/Lean receipts. Check the mapping in both directions. Store evidence at the exact revisions, not just graph links.
+3. Before retiring a local Python reference, show that all its consumers are accounted for and that the accepted Rust cases, proof checks and matched benchmarks replay without the checkout or a Python runtime. Retain pins, hashes, licensing decisions, independently derived expectations and reproducible restoration instructions. Unresolved differences or lost reproducibility block removal.
+4. Present the exact paths, remaining dependents and replay evidence to the maintainer. Retirement is a separate approval, never a side effect of indexing, merging, a passing check or a “Drop” recommendation. Keep historical inventory rows after removal.
+
 ## First checkable contracts
 
 For the manual factory rehearsal, start with the [charter and packet format](Charter.md) and [CL-PIPELINE-001](CL-PIPELINE-001/README.md). The packet grades candidate observations independently of TLC. The inventory below describes bounded checks, not accepted compatibility claims.

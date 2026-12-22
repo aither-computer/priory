@@ -58,6 +58,14 @@ in
     })
     // {
       site.module.languages.rust.enable = false;
+      # Hosted Graphify needs only the MCP client, not a Rust toolchain.
+      graphify.module = {
+        languages.rust.enable = false;
+        scripts.priory-graph.exec = ''
+          cd "$DEVENV_ROOT"
+          exec omp --only-mcp=graphify "$@"
+        '';
+      };
       benchmarks.module = {
         packages = [ pkgs.cargo-codspeed ];
         languages.rust = {
