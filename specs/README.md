@@ -2,6 +2,8 @@
 
 **S0 is open.** This is a first reading of all 54 checkouts, a static intake of Python sources and five bounded specifications. It is not a line-by-line semantic review, a translated Python library, an Anneal receipt or evidence of Rust parity. No repository is a dependency just because it is useful to read. No checkout needs to be deleted to follow the recommendations.
 
+Use the [coverage ledger](Coverage.md) to locate the review group for any intake path, follow named observations into the five models and see what remains unmapped. [Packet dependencies](Coverage.md#packet-dependencies) identify which evidence to reopen after a change.
+
 [Plan and admission rules](../PLAN.md#3-from-research-to-a-contract) · [Single-crate feature design](../PLAN.md#8-product-architecture-to-test-not-assume) · [Aither investigations](../PLAN.md#10-integration-with-aither) · [Pinned revisions and decisions](repositories.tsv) · [Python source index](python.tsv)
 
 ## What to keep close
@@ -54,6 +56,19 @@ For each source group, put the following in the packet’s reference record. Use
 2. For every ported behavior, map observations and failure boundaries to named TLA+ actions and properties, bounded TLC cases and negative controls, then to Rust symbols, target and feature combinations, conformance tests and reviewed Anneal/Lean receipts. Check the mapping in both directions. Store evidence at the exact revisions, not just graph links.
 3. Before retiring a local Python reference, show that all its consumers are accounted for and that the accepted Rust cases, proof checks and matched benchmarks replay without the checkout or a Python runtime. Retain pins, hashes, licensing decisions, independently derived expectations and reproducible restoration instructions. Unresolved differences or lost reproducibility block removal.
 4. Present the exact paths, remaining dependents and replay evidence to the maintainer. Retirement is a separate approval, never a side effect of indexing, merging, a passing check or a “Drop” recommendation. Keep historical inventory rows after removal.
+
+## Manual qualification
+
+FAC-01–04 are paper rehearsals. Start with the [charter](Charter.md) and [release records](QualificationReferences.md). For each row, derive the observations from the contract, grade every report before opening the associated grading record, and retain disagreements. The Q1 addendum does not replace revision 1. The other three packets use new synthetic observations. For each new deck a separate AI reader saw only its contract and candidate reports, not the author's session or a verdict key. This is not a protected evaluator or maintainer approval.
+
+| Exercise | Independent discriminator | Separate bounded check |
+| --- | --- | --- |
+| [Q1 · leakage](CL-PIPELINE-001/README.md) and [revision 2 addendum](CL-PIPELINE-001/revision-2.md) | Inspect both prediction boundaries, then distinguish row alignment from sorted values. | `Pipeline` revision 1 only; all-row scaling breaks `FitIsolation`. |
+| [Q2 · posterior](BY-POSTERIOR-001/README.md) | Recover joint covariance, raw iteration and row noise identity independently. | `Posterior` safety only; duplicated noise breaks `JointPrediction`. |
+| [Q3 · replay](VI-REPLAY-001/README.md) | Check the singleton terms even when their average is right. | `Effects` with a doubled singleton prior violates `EachLoss` or `PlateAverage`. |
+| [Q4 · restart](TR-RESUME-001/README.md) | Distinguish incorrect save, incomplete restore and late rejection. | `Training` with restored velocity cleared breaks `Progress`. |
+
+Replay the [bounded checks](#replaying-the-specifications) separately, following each packet’s exact mutation. The grading records cover positive, faulty and incomplete evidence. No claim of upstream execution, independent hardware performance, formal refinement or product readiness. The maintainer must decide whether to accept the packets, including the Q1 extension. The separate [S0 coverage ledger](Coverage.md) remains open even if F1 is accepted.
 
 ## First checkable contracts
 

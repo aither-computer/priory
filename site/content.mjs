@@ -77,6 +77,19 @@ Accuracy of all rows   (1 + 0) / 4 = 25%</code></pre>
 
 export const posts = [
   {
+    slug: 'same-answer-different-experiment', date: '2026-12-22',
+    title: 'When the final number hides a mistake',
+    summary: 'Three paper exercises ask what a reviewer needs to see beyond a prediction, a loss or a final weight.',
+    body: `<p>If two future observations have the right mean and variance, can their joint prediction still be wrong? Yes. If they should share one uncertain parameter, drawing it twice can erase their dependence without changing either marginal.</p>
+      <h2>Keep the source of each value</h2>
+      <p>In our <a href="/examples/future-observations/">posterior example</a>, a reviewer asks which chain and draw supplied the parameter for each row. Two identical numbers from different draws do not establish that the rows shared a draw.</p>
+      <h2>Check the pieces before averaging</h2>
+      <p>In the <a href="/examples/replay-a-guide/">variational example</a>, swap two observations’ contributions. Their average is unchanged. A reviewer needs both values and their row identities to catch the swap.</p>
+      <h2>Inspect the restart boundary</h2>
+      <p>A <a href="/examples/resume-training/">resumed training run</a> can lose momentum when it saves state or when it loads it. The final weight alone doesn’t tell us where to look. We ask for separate observations on both sides of the restart.</p>
+      <p>These are paper exercises. We used synthetic reports and a separate AI reader to check whether the instructions distinguish an incorrect answer from missing evidence. The <a href="/docs/#verification">bounded models</a> check different questions. We haven’t run a Priory estimator or proved that Rust matches the reference libraries.</p>`,
+  },
+  {
     slug: 'grading-a-pipeline', date: '2026-12-22',
     title: 'Which fit should change?',
     summary: 'A five-row exercise for the people who will judge Priory’s first pipeline.',

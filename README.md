@@ -21,7 +21,7 @@ test -r AGENTS.md
 test CLAUDE.md -ef AGENTS.md
 ```
 
-Read [AGENTS.md](AGENTS.md), the [plan](PLAN.md) and the assigned contract. For a trusted checkout, provision the same devenv CLI as [Actions](.github/actions/devenv/action.yml) without a global install. The lightweight `site` profile includes Java, TLC and Node but skips the Rust target downloads. This smoke check builds the public docs and runs the bounded pipeline model on a disposable copy. Expect 13 pages at the initial baseline and TLC to finish without errors. Neither result grades a submission.
+Read [AGENTS.md](AGENTS.md), the [plan](PLAN.md) and the assigned contract. For a trusted checkout, provision the same devenv CLI as [Actions](.github/actions/devenv/action.yml) without a global install. The lightweight `site` profile includes Java, TLC and Node but skips the Rust target downloads. This smoke check builds the public docs and runs the bounded pipeline model on a disposable copy. Expect the site link check and TLC to finish without errors. Neither result grades a submission.
 
 ```bash
 set -euo pipefail
@@ -63,7 +63,7 @@ Next: first unfinished action / blocker and decision owner
 
 ## Manual factory review
 
-Read the [charter](specs/Charter.md) and [first capability packet](specs/CL-PIPELINE-001/README.md). Grade the reports **before** reading the review. This step needs no software, research checkouts or network.
+Read the [charter](specs/Charter.md) and [manual qualification packets](specs/README.md#manual-qualification). Start with [Q1](specs/CL-PIPELINE-001/README.md). Grade the reports **before** reading each review. This step needs no software, research checkouts or network. Use the [coverage ledger](specs/Coverage.md) for the separate source audit.
 
 For model checking and site work, run `devenv shell` from this directory. `devenv.lock` pins the environment inputs; the shell provides Java, the hash-pinned TLA+ tools in `$TLA_JAR`, Node, Git, coreutils and the existing Rust toolchain. The first provision needs network access. `devenv tasks run priory:test` checks the environment and host fixture, not the specifications. Follow the [separate TLC replay](specs/README.md#replaying-the-specifications). Neither an upstream Python environment nor Cloudflare credentials are needed for review.
 

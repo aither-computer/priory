@@ -6,11 +6,13 @@ FAC-01 and FAC-02 · 2026-12-22 · Operating rules for the manual rehearsal. [Fa
 
 A researcher should be able to compare a classical fit, a Bayesian analysis and a neural model locally in one Rust crate. Aither is an integration consumer, not a prerequisite. Certify **a named workflow at a pinned revision**, including its errors and state, not Python syntax or a whole library. Track deliberate differences. Prefer no third-party dependencies in the base; an optional engine such as Burn needs a bounded interface and explicit trust assumptions.
 
-This charter authorizes writing and reviewing specifications and paper reports. FAC-01–03 stop after Q1. No product, evaluator, dispatcher, reference-regeneration code or new runtime dependency. An example on the website is not a supported capability. Completing F1 requires the other three packets; building factory tools also requires separate human approval after [S0](../PLAN.md#3-from-research-to-a-contract). Only F5 can recommend first product work, and only the maintainer can authorize it.
+The authorized scope covers FAC-01–04 [manual packets](README.md#manual-qualification), verification requirements and the [S0 source ledger](Coverage.md). No product, evaluator, dispatcher, reference-regeneration code or new runtime dependency. An example on the website is not a supported capability. F1 requires maintainer review of all four packets; building factory tools also requires separate human approval after [S0](../PLAN.md#3-from-research-to-a-contract). Only F5 can recommend first product work, and only the maintainer can authorize it.
 
 **CI scope exception.** The maintainer separately authorized PR infrastructure and a standalone target portability fixture. The [deployment requirements](../PLAN.md#portable-inference-requirements) apply to every relevant packet. Declare the minimum of `core`, `alloc` or `std`, required host services, memory limits, artifact representation and numerical policy. Record compiled, interpreted, native and proved results separately. These checks do not certify a capability or authorize product work.
 
 **Performance review.** Correctness and formal verification come first, performance immediately after. Every packet and review records expected time, memory and allocation costs or explains why they do not change. For executable work specify the matched baseline, representative sizes, quality check, metric and budget before measuring. Attach CodSpeed evidence and any required native measurements, investigate regressions and publish reviewed results [with their limits](../PLAN.md#performance-is-conditional-on-quality). The authorized CI-only benchmarks do not open the product gate.
+
+**Verification scope.** For each [verification discipline](../PLAN.md#verification-requirements-for-the-factory), record the applicable check, acceptance rule, resource budget and evidence or explain why it is outside the claim. Reuse a shared review for common limits. Do not infer executable coverage from a paper packet. Review changes to the grader separately from the candidate.
 
 ## Who decides
 
@@ -59,6 +61,12 @@ Use these stable **source targets** for F1. Select the source distribution in th
 | Q4 | [pytorch-lightning 2.6.6](https://pypi.org/pypi/pytorch-lightning/2.6.6/json) | `52c52b20522dd3d3feb3bb3aae2dbe3f291e8e836d4111a74cfd72e9df018834` |
 
 A release refresh is its own review: compare old and new observations, classify differences, retain old evidence. F3 must independently lock the interpreter, transitive packages, native libraries and execution settings before claiming replay. Do not import source, tests or datasets from the reference into Priory. Use synthetic data unless rights and attribution have been reviewed.
+
+## FAC-04 manual limits
+
+One author and one separate reader per deck, one complete grading pass before opening the record. For Q2–Q4 use the checked-in model and configuration unchanged, then one named mutation per disposable copy. Same one-worker, 512 MiB, 60-second limit **per invocation** as Q1. Do not widen bounds. Q1 revision 2 is a separate paper discriminator; no changed TLC coverage. Keep decisions on F1 and S0 with the maintainer.
+
+For all four paper packets, the differential comparison is a hand derivation against synthetic observations. The mutation, rejection and property designs name concrete counterexamples. No parser, Rust features, backend, proof receipt or production dependency is under test; fuzzing, compiled feature combinations, device equivalence and reproducible product builds remain unevaluated. Pin release identity and rights separately. Keep the inputs, grading and limits in GitHub, invalidate dependent claims on change and require independent protected evaluation before any product verdict.
 
 ## Packet format · revision 1
 

@@ -271,6 +271,25 @@ Every capability needs a testable law derived from its contract. Fixed examples 
 
 Design the properties on paper now. After admission, run saved regressions and a bounded, deterministic set of generated cases on affected PRs. Explore more seeds and longer traces in scheduled runs, recording enough to replay failures offline. Keep generators and shrinkers in host-side test tooling, out of library dependencies, device builds and benchmark timings. Passing generated cases does not replace TLC, Anneal/Lean proofs, numerical references or statistical calibration.
 
+### Verification requirements for the factory
+
+Specify the applicable checks and their cost limits **before** seeing a candidate. At F1 record the design, exclusions and untested claims; at F2–F5 demonstrate the controls on the grader. For product claims require evidence from the actual implementation. A named tool, a green PR or a large number of cases is not an acceptance argument.
+
+| Discipline | Required evidence and failure rule |
+| --- | --- |
+| Mutation | Change one meaningful behavior at a time on a disposable copy. Require a clean baseline and the named detector on the mutant. A compile failure or unrelated timeout is not detection. Review surviving mutants as missing coverage, equivalent behavior with justification, or a defect in the contract. |
+| Fuzzing | For parsers, dimensions and stateful APIs, seed valid requests and malformed neighbors. Bound input bytes, steps, allocation and time. Check rejection precedence, no partial writes, panics or hangs. Minimize and retain the failing bytes or action sequence. A clean campaign covers only its recorded budget. |
+| Differential testing | Feed identical synthetic inputs, axis identities and, where meaningful, random tapes to the pinned reference, independent mathematical calculation and candidate. Compare declared observations at each boundary. Investigate disagreements; do not take a majority vote or regenerate expected answers from the candidate. Use calibrated tests for equality in law. |
+| Proof coverage | Per obligation record source and model revisions, theorem and hypotheses, captured MIR item, features, target, toolchain, receipt, reviewer and unverified callees. Separate proposed, bounded, tested, conditional and proved claims. An unverified solver remains outside a proved adapter. |
+| Dependency invalidation | Track directed links from source, policy, contract, model, comparator and environment to evidence and consumers in the [coverage ledger](specs/Coverage.md). On change follow reverse dependencies transitively, mark affected verdicts stale and replay in prerequisite order. Missing edges require review, not exemption. |
+| Cargo feature interactions | Build an external consumer without defaults, with defaults, each isolated feature and its prerequisites, supported pairs and all compatible features. Add higher-order cases for shared dependencies and feature unification. Check unchanged base behavior, dependency footprint and `no_std` limits. Explain unsupported combinations; never silently skip one. |
+| Backend conformance | Replay one workload with the same fitted state, IDs, shape and precision on each claimed backend. Compare exact discrete decisions and independently bounded numerical errors or distributional differences. Record actual device, kernels, reduction settings, memory and time; emulation or CPU fallback is not GPU evidence. |
+| Supply chain | Inventory direct, transitive, build and native inputs with source, digest, license and purpose. Review advisories, unsafe code, build scripts and changes to the trusted base. Rebuild from locked inputs on a second clean host, compare outputs and explain differences. Block unreviewed permissions, drift or unresolved risk. |
+| Independent evaluation | Keep the grader and reporting identity outside candidate control as specified in [trust boundaries](#trust-boundaries). Rehearse a PR that replaces its tests with success, changes the threshold or reuses a prior receipt. None may satisfy admission. |
+| Evidence retention | Bind the exact input, public reproducer, reports, proof receipts, benchmark reference, machine settings and disposition by digest. Restore on a clean machine using durable GitHub records, not a job cache. Preserve superseded records for the supported lifetime, with corrections linked. Restricted evidence needs an authorized durable store and a public non-sensitive reference; inaccessible evidence cannot pass. |
+
+Keep cheap deterministic regressions on PRs; schedule longer mutation, fuzz, statistical and hardware campaigns against a named revision. Any campaign required for a claim must finish before that claim is accepted. Record unsupported environments explicitly. No test-only dependency belongs in the runtime crate.
+
 ### Statistical policy
 
 - Separate a deterministic log density check, a derivative check, a sampler check and a posterior predictive check. A model can pass three and still fail the fourth. Test constrained and unconstrained coordinates independently.
@@ -376,7 +395,7 @@ Build in order. Each stage has an independent stopping point. Do not make the pr
 
 ### The first queue, in dependency order
 
-The [manual charter and packet format](specs/Charter.md) resolve FAC-01–02 for this rehearsal. Start FAC-03 at [CL-PIPELINE-001 revision 1](specs/CL-PIPELINE-001/README.md), not at its grading record. These decisions apply to manual review only. The historical questions and acceptance criteria below remain the checklist for the maintainer; completing a packet does not close S0.
+The [manual charter and packet format](specs/Charter.md) cover FAC-01–02. [FAC-03 and FAC-04](specs/README.md#manual-qualification) exercise the four paper packets. Start with each contract, not its grading record. These are inputs to a maintainer decision, not approval of F1 or closure of [S0](specs/Coverage.md).
 
 | ID | Depends on | Smallest useful outcome |
 | --- | --- | --- |
