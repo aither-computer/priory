@@ -63,7 +63,8 @@ page('/docs/', 'Documentation', 'The design of Priory, its planned Cargo feature
 <a href="#start">Introduction</a><a href="#features">Planned features</a><a href="#platforms">Planned platforms</a><a href="#verification">Verification</a><a href="#run">Run a model</a></aside>
 <article class="article"><h1 id="start">About Priory</h1>
 <p class="lede">Priory is a Rust machine learning library in development. We are specifying how it should behave before writing the implementation.</p>
-<p class="note">There is no Rust release to install yet. You can explore ${examples.length} worked examples today and check the accompanying specifications with TLC.</p>
+<p class="note">The first planned release is <code>priory 0.0.1</code>. There is no Rust release to install yet. You can explore ${examples.length} worked examples today and check the accompanying specifications with TLC.</p>
+<p>Priory’s original work is available under the <a href="https://opensource.org/license/mit">MIT License</a> or <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>, at your option. Third-party materials keep their own terms.</p>
 <h2 id="features">One crate, optional features</h2>
 <p>The base will cover row identity, splits, estimator interfaces and shared metrics. We’re designing it for <code>no_std</code> inference without a heap. Optional <code>alloc</code> and <code>std</code> features will add owned buffers and host services. Training dependencies should stay off devices that only need prediction.</p>
 <ul><li><code>classical</code> for preprocessing, fitted pipelines, classical models and model selection.</li>

@@ -4,6 +4,12 @@ Machine learning in Rust, in the specification phase. Visit [priory.land](https:
 
 [Project plan](PLAN.md) · [Specification ledger](specs/README.md) · [Factory queue and current handoff](https://github.com/aither-computer/priory/issues/2)
 
+## License and first release
+
+Original Priory work is available under the [MIT License](LICENSE-MIT) **or** [Apache License 2.0](LICENSE-APACHE), at your option. Unless explicitly stated otherwise, intentional contributions are offered under both options, without additional terms. Third-party code, data and research retain their own licenses and notices.
+
+The first product manifest will start at `priory` **0.0.1**. There is no release to install yet. The portability fixture is not the crate. [Release automation](https://github.com/aither-computer/priory/issues/13) is blocked until the first owner publication and registry setup.
+
 ## Pick up the factory on another machine
 
 Start at [pinned issue #2](https://github.com/aither-computer/priory/issues/2), even if you have an old clone. Read the linked task, its latest **maintainer-confirmed** handoff, the PR discussion and checks. Use the full commit IDs, not a moving branch or the last chat. A checkout is not a claim. During manual qualification only one packet may be active. The [charter](specs/Charter.md) sets the limits.
