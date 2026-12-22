@@ -203,7 +203,7 @@ At any stage a packet can be **blocked** with a minimal reproducer, owner, reaso
 - Begin with one active implementation packet and one independent review at a time. Expand only when queue time, conflict rate and evaluation capacity justify it. No agent swarm for an unresolved architecture question.
 - Use explicit dependencies and exclusive ownership for shared traits, the package manifest, lockfile, schemas and compatibility policy. Independent engine work can proceed against a reviewed boundary; an integrator owns changes to that boundary.
 - Give each task a stop condition, execution budget and permitted tools. The default proposal is one attempt plus one evidence-driven repair. A repeated failure, missing oracle, new dependency, change of scope or need for privileged access stops autonomous work for review. Do not reroll seeds or regenerate until green.
-- Keep a handoff small: ID and revision, branch/base, relevant files, acceptance and exclusions, commands actually run, observed results, outstanding risks and next owner. The next worker should need the packet, not a chat transcript.
+- Use the [GitHub queue](https://github.com/aither-computer/priory/issues/2) and [handoff protocol](README.md#claim-and-hand-off) across machines. A new operator must be able to recover the assigned revision, evidence, remaining budget and next action without local state. Rehearse clean pickup and lost-worker recovery before automating dispatch.
 - Start with issues, pull requests and required CI checks. Add an automated dispatcher only after a human can process several packets with the same steps. It may claim eligible work and transport evidence; it may not decide whether a statistical result is credible.
 
 ### Trust boundaries
@@ -389,7 +389,7 @@ The [manual charter and packet format](specs/Charter.md) resolve FAC-01–02 for
 | `FAC-07` | `FAC-05`, `FAC-06` | Establish statistical gate calibration, environment isolation, protected checks and a negative-control regression suite for the grader. |
 | `FAC-08` | `FAC-07` | Run the blind rehearsal, including a changed base revision, an unavailable reference and a repair handoff. Produce a go/no-go report. |
 
-The queue is a plan, not a request to create issues now. Do not automate work assignment until the packet and evaluator survive the manual rehearsal. Do not invent product crates to make CI look busy.
+[GitHub tracks the remaining queue](https://github.com/aither-computer/priory/issues/2). An issue is not authorization to start. Do not automate work assignment until the packet and evaluator survive the manual rehearsal. Do not invent product crates to make CI look busy.
 
 ### Factory acceptance scorecard
 

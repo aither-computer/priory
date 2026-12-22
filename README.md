@@ -2,7 +2,63 @@
 
 Machine learning in Rust, in the specification phase. Visit [priory.land](https://priory.land/) for [documentation](https://priory.land/docs/), [worked examples](https://priory.land/examples/) and the [blog](https://priory.land/blog/).
 
-[Project plan](PLAN.md) · [Specification ledger](specs/README.md)
+[Project plan](PLAN.md) · [Specification ledger](specs/README.md) · [Factory queue and current handoff](https://github.com/aither-computer/priory/issues/2)
+
+## Pick up the factory on another machine
+
+Start at [pinned issue #2](https://github.com/aither-computer/priory/issues/2), even if you have an old clone. Read the linked task, its latest **maintainer-confirmed** handoff, the PR discussion and checks. Use the full commit IDs, not a moving branch or the last chat. A checkout is not a claim. During manual qualification only one packet may be active. The [charter](specs/Charter.md) sets the limits.
+
+**Read-only bootstrap.** Use a recent Git with SHA-256 support and `clone --revision` (tested with Git 2.56), Bash, `jq` and [Nix](https://nixos.org/download/) with flakes. The reference host is x86-64 Linux, including WSL2. For a trusted revision, set `REV` to the full Priory commit from the handoff and run the following from a new parent directory. No GitHub login is needed for a public clone. Inspect the revision before running Nix: a shell, hook or model can execute code. Never run an outside PR with your credentials.
+
+```bash
+set -euo pipefail
+[[ ${REV:?Set REV from the confirmed handoff} =~ ^[0-9a-f]{64}$ ]]
+git clone --revision="$REV" https://github.com/aither-computer/priory.git priory
+cd priory
+test "$(git rev-parse HEAD)" = "$REV"
+test -r AGENTS.md
+test CLAUDE.md -ef AGENTS.md
+```
+
+Read [AGENTS.md](AGENTS.md), the [plan](PLAN.md) and the assigned contract. For a trusted checkout, provision the same devenv CLI as [Actions](.github/actions/devenv/action.yml) without a global install. The lightweight `site` profile includes Java, TLC and Node but skips the Rust target downloads. This smoke check builds the public docs and runs the bounded pipeline model on a disposable copy. Expect 13 pages at the initial baseline and TLC to finish without errors. Neither result grades a submission.
+
+```bash
+set -euo pipefail
+export NIX_CONFIG="${NIX_CONFIG:-}
+extra-experimental-features = nix-command flakes"
+rev=$(jq -er '.nodes["nixpkgs-src"].locked.rev | select(test("^[0-9a-f]{40}$"))' devenv.lock)
+tools=$(nix build --no-link --print-out-paths "https://codeload.github.com/NixOS/nixpkgs/tar.gz/$rev#devenv")
+export PATH="$tools/bin:$PATH"
+devenv --profile site shell -- bash -eu <<'PICKUP'
+node site/build.mjs
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+cp specs/Pipeline.tla specs/Pipeline.cfg "$work/"
+cd "$work"
+timeout 60s java -Xmx512m -cp "$TLA_JAR" tlc2.TLC -workers 1 -config Pipeline.cfg Pipeline.tla
+PICKUP
+```
+
+Use `devenv tasks run priory:test` only when the full Rust environment is needed. Do not sync `.devenv`, build outputs, local overrides, OAuth state, SSH keys or tokens. Install `gh` and authenticate separately for writing to GitHub. Graphify OAuth, CodSpeed administration and Cloudflare publishing are role-specific, not prerequisites for reading or replaying a packet. Never copy credentials between machines through this repository.
+
+**Research pickup.** No `research/` checkout is needed for the smoke check. For an assigned source review, use the `github`, `commit` and `checkout` columns in [the pinned inventory](specs/repositories.tsv). Read `https://github.com/<github>/blob/<commit>/<path>` or clone only that repository with `git clone --revision=<commit> https://github.com/<github>.git research/<checkout>` and compare its full HEAD to the pin. Never execute the checkout. If a pin is unavailable, block the task; do not replace it with upstream HEAD.
+
+### Claim and hand off
+
+1. The integrator confirms a single assignee, distinct session tag, UTC expiry, scope, base SHA and branch on the [factory issue](https://github.com/aither-computer/priory/issues?q=is%3Aissue+is%3Aopen+label%3Afactory). Only that session may write, even when several machines use the same GitHub login. Assignment requires an explicit maintainer decision, not just a label or an issue comment from a contributor.
+2. For new work branch from the confirmed base. To resume a pushed branch, fetch that branch from `origin`, compare `FETCH_HEAD` with the confirmed checkpoint and switch to a local branch there. Stop on a mismatch, conflicting claims, expiry or missing evidence. Never overwrite another session’s work. Keep the original attempt and repair counts across transfers.
+3. Before switching machines, push reviewed-for-disclosure work to the topic branch, link the draft PR and post the following on the task. Link durable, public-safe evidence at immutable revisions; do not rely on an expiring Actions artifact, local path, stash, private conversation or an agent’s memory. Do not publish credentials, private inputs or protected answers.
+
+```text
+Handoff: task / packet revision / stage / attempt and repairs used
+Ownership: outgoing session stopped UTC / proposed next owner and session / expiry UTC
+Checkout: base SHA / branch / pushed head SHA / PR
+Scope: allowed paths / dependencies / acceptance and stop conditions
+Evidence: exact commands, environment, results, immutable links / checks not run
+Next: first unfinished action / blocker and decision owner
+```
+
+4. The integrator verifies the pushed SHA, records the transfer and updates the assignee and state label. Recheck ownership immediately before pushing or merging. If a machine disappears, return to triage at the last pushed checkpoint, not an assumed clean slate. A successor needs a fresh acknowledgment. Changed inputs invalidate affected evidence. See [work states](PLAN.md#work-states) and [merge requirements](PLAN.md#coderabbit-review-and-merge).
 
 ## Manual factory review
 

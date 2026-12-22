@@ -1,6 +1,7 @@
 # Priory
 
-- Start with [the plan](PLAN.md) and [factory charter](specs/Charter.md). Respect the current admission gate. The Rust harness in `ci/` is not authorization to build the library or evaluator. Treat `research/` as read-only reference material; never execute or publish it.
+- Start at [GitHub #2](https://github.com/aither-computer/priory/issues/2). Follow [machine handoff](README.md#claim-and-hand-off): verify the assigned session and pushed revision before writing; checkpoint on GitHub before stopping. Never infer ownership from chat or a shared login.
+- Follow [the plan](PLAN.md) and [charter](specs/Charter.md). The `ci/` harness does not authorize library or evaluator work. Treat `research/` as read-only; never execute or publish it.
 - Use Graphify for indexed callers and dependencies, then verify against the pinned sources. Keep [traceability and retirement evidence](specs/README.md#source-tracing-and-retirement) outside the graph. A missing edge never authorizes deletion.
 - Correctness and formal verification first, performance a close second. Preserve independent oracles and negative controls. Specify [property-based tests](specs/Charter.md#property-based-testing) and keep shrunk failures as regressions. Distinguish TLC checks, tests, proofs and hardware evidence. Measure changed hot paths at matched quality and report time and memory tradeoffs.
 - One public crate, additive features, minimal dependencies. Keep the base usable without `std` or a heap. `ci/targets.json` owns the target list.
