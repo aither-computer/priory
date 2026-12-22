@@ -110,6 +110,18 @@ Accuracy of all rows   (1 + 0) / 4 = 25%</code></pre>
 
 export const posts = [
   {
+    slug: 'the-old-ticket', date: '2026-12-22',
+    title: 'The worker with the old ticket',
+    summary: 'When the same person resumes work on another machine, a matching username is not enough to accept a result.',
+    body: `<p>Imagine starting a long verification run on a laptop. It goes offline, so you pick up the work on a second machine. Then the laptop reconnects and submits a passing result. Both machines belong to you. Which result counts?</p>
+      <h2>Check the assignment, not just the name</h2>
+      <p>In our model, the first assignment has ticket 1. When it expires, the next assignment gets ticket 2. The laptop’s report may explain an earlier failure, but only the live ticket can submit new work.</p>
+      <p>We removed the ticket-number check in a disposable copy of the model. The checker found a counterexample: claim the work, let the assignment expire, reclaim it under the same name and submit the old ticket.</p>
+      <h2>What the check establishes</h2>
+      <p>The <a href="https://github.com/aither-computer/factory/blob/d24ad2dc4f0a46addae0d4e0ac1e9a3e03fc819f/Delivery.tla">shared Factory model</a> covers one packet and two possible owners. It also checks that a merge cannot publish a release on its own. The <a href="https://github.com/aither-computer/factory/issues/1#issuecomment-7965879666">run record</a> lists the faults we tried.</p>
+      <p>Real machines can fail between checking a ticket and recording a result. We still need to show that the actual system performs those two actions as one decision. That’s why we haven’t handed scheduling to a bot.</p>`,
+  },
+  {
     slug: 'grading-the-grader', date: '2026-12-22',
     title: 'What a passing report can tell us',
     summary: 'A training run can report the right final weight and the wrong number of updates. How would we know?',

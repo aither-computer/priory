@@ -1,4 +1,4 @@
-# Factory charter · revision 2
+# Factory charter · revision 3
 
 FAC-01 and FAC-02 · 2026-12-22 · Operating rules for the manual rehearsal. [Factory stages](../PLAN.md#7-qualifying-the-factory) · [First packet](CL-PIPELINE-001/README.md)
 
@@ -28,6 +28,10 @@ The current scope covers FAC-01–04 [manual packets](README.md#manual-qualifica
 | Review and merge assigned work | The assigned agent handles CodeRabbit review, Graphify impact findings and CodSpeed performance feedback, then merges under the [merge policy](../PLAN.md#coderabbit-review-and-merge) | Require current CodeRabbit approval, Graphify review, hosted CodSpeed acceptance, passing CI, resolved discussions and all applicable human decisions on the same head. |
 
 A researcher may also author the specification. A future implementer may write only the assigned product paths and example, never the reference, evaluator, proof policy or thresholds judging that change. Before untrusted execution, F4 must enforce isolation and protected evaluation; a role label alone is insufficient.
+
+### Shared Factory boundary
+
+[Revision 3 decision](https://github.com/aither-computer/priory/issues/16): use the [pinned Factory design](../PLAN.md#2-what-the-factory-produces) for reusable assignment, evidence and handoff rules. Priory keeps its stricter permissions, budget, scientific and integration criteria. Every public capability needs formal obligations. Resolve upstream discrepancies against mathematics and the reviewed contract; record differences and distinguishing cases. Verify the delivery mechanism itself before trusting it. Updating the shared design, accepting a paper packet, commissioning a tool and admitting a product remain separate decisions.
 
 ## Operating limits
 

@@ -46,6 +46,8 @@ That example tests the seams. It does not define the limits of the product. A hi
 
 Aim for **workflow and behavioral compatibility**, documented by version and use case. Prefer a familiar name when it means the same thing. A Rust type that makes prediction before fitting impossible is preferable to reproducing a Python runtime exception. Document that as an intentional difference.
 
+The approved scientific contract takes precedence over an upstream defect. Preserve the pinned observation, independent derivation, smallest distinguishing example, affected callers and decision owner. Do not silently “correct” differences or label an unconfirmed discrepancy a bug. For example, the [proposed complementary-fold rule](specs/ClassicalReview.md#c1--reject-a-bad-plan-before-starting-a-fit) can reject repeated training positions without claiming every Python splitter should do so.
+
 Do not promise Python source compatibility, pickle compatibility, matching random streams across languages, every parameter of every upstream release, or an identical GPU execution order. A Python frontend, if ever wanted, is a separate product decision. Reference Python environments belong to verification, not the Rust runtime.
 
 ### Product boundaries
@@ -57,6 +59,8 @@ Do not promise Python source compatibility, pickle compatibility, matching rando
 - No blanket parity or performance claim. Publish a supported-workflows table with exact versions, limitations and evidence.
 
 ## 2. What the factory produces
+
+Priory is the first consumer of [Aither Factory, pinned design](https://github.com/aither-computer/factory/tree/d24ad2dc4f0a46addae0d4e0ac1e9a3e03fc819f). [Decision #16](https://github.com/aither-computer/priory/issues/16) adopts the shared assignment, evidence and invalidation principles, not an executable service. Keep packet semantics, proofs, source dispositions, review gates and release grants in Priory. Factory has no authority to change them. Review changes to the pin as policy changes and reopen affected evidence. No runtime dependency or additional checkout is required to use Priory's existing records.
 
 The unit of work is a **capability**: one observable promise a user can rely on. “Implement linear models” is too large. “Fit an intercept on dense, full-rank data and predict on unseen rows” is testable. “Change the backend” is incomplete until it names the promises that must survive.
 
@@ -234,6 +238,8 @@ If any condition fails, keep the PR open. Escalate unresolved disputes and chang
 
 ### The formal chain is mandatory
 
+Every public capability must carry formal obligations for the exact claim, configuration and error boundaries. Distinguish a theorem about an ideal algorithm, a proof conditional on an external kernel contract, a bounded check and empirical agreement. Keep the corresponding stronger claim blocked when the proof is missing. Require independent observation or a proved link between events and operations; a candidate log alone cannot establish that it reports every operation.
+
 1. **Python → contract.** Pin the reference, describe observable outcomes, errors and non-observable internal steps, and include independent examples. A human must justify that the abstraction preserves the behavior in question. Later, replay captured Python traces against it. Trace acceptance is evidence for those executions, not a proof of the Python interpreter.
 2. **Contract → TLA+.** Check safety invariants, rejection paths and, where applicable, progress under explicit fairness. Record the finite input set, model configuration and counterexample from a meaningful mutation. TLC exhausts a finite model, not every possible dataset.
 3. **TLA+ → Lean 4.** State a mathematical relation between abstract states and the Lean model: corresponding initial states, a matching step or unobservable stutter for each transition, preserved observations and errors, and a separate progress argument where claimed. Require nonempty preconditions and success and failure witnesses. There is no automatic trusted translation here: independently review the correspondence and test small traces in both directions. A safety simulation alone does not prove equal sets of behaviors.
@@ -272,6 +278,8 @@ Every capability needs a testable law derived from its contract. Fixed examples 
 Design the properties on paper now. After admission, run saved regressions and a bounded, deterministic set of generated cases on affected PRs. Explore more seeds and longer traces in scheduled runs, recording enough to replay failures offline. Keep generators and shrinkers in host-side test tooling, out of library dependencies, device builds and benchmark timings. Passing generated cases does not replace TLC, Anneal/Lean proofs, numerical references or statistical calibration.
 
 ### Verification requirements for the factory
+
+Apply the same process to the factory’s own decisions. [Factory’s delivery model](https://github.com/aither-computer/factory/blob/d24ad2dc4f0a46addae0d4e0ac1e9a3e03fc819f/models.md) checks bounded cases of exclusive assignment, stale publication, independent grading, changing evidence, performance failure and release authorization. It does not establish that GitHub labels provide atomic leases or that CI isolates a grader. Before automating, require a refinement argument for the actual storage, identities, conditional writes and failure recovery, independent access-control tests, and a separate progress argument. Continue single-integrator handoffs until those boundaries are demonstrated.
 
 Specify the applicable checks and their cost limits **before** seeing a candidate. At F1 record the design, exclusions and untested claims; at F2–F5 demonstrate the controls on the grader. For product claims require evidence from the actual implementation. A named tool, a green PR or a large number of cases is not an acceptance argument.
 
@@ -556,7 +564,7 @@ First record a baseline from Aither's existing Rust consumer, including the spli
 
 An integration must be reversible: keep the existing Aither path available until a separate Aither review accepts the comparison, migration and rollback. Do not add a reverse dependency from Priory to Aither. Do not couple Priory releases to deployment in `computers`.
 
-Borrow Aither's numerical checks, pinned tools, offline operation and explicit proof boundaries. Aither's Aeneas extraction and Priory's Anneal verification are distinct. Exchange contracts, traces and counterexamples without assuming the proofs transfer.
+Aither already has [Charon/Aeneas extraction](https://github.com/aither-computer/aither/blob/630a0697f6f1b6f1d33a1c749ab6ff3f3637ad04/proofs/check), [Lean axiom audits](https://github.com/aither-computer/aither/blob/630a0697f6f1b6f1d33a1c749ab6ff3f3637ad04/proofs/Audit.lean) and [bounded Kani harnesses](https://github.com/aither-computer/aither/blob/630a0697f6f1b6f1d33a1c749ab6ff3f3637ad04/.github/workflows/kani.yml). Exchange statements, traces and counterexamples, not proof credit. Follow [Factory's comparison plan](https://github.com/aither-computer/factory/blob/d24ad2dc4f0a46addae0d4e0ac1e9a3e03fc819f/verification.md): when commissioned, compare Anneal and Aeneas on identical scalar and borrowed-data obligations. Kani can complement these proofs; Verus uses a distinct proof path and inlean generates Rust from Lean. This design decision neither installs a verifier nor substitutes one for the required Anneal/Lean chain.
 
 ### Platform investigations opened from the research pass
 
