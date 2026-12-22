@@ -220,10 +220,12 @@ The maintainer delegates PR integration for assigned work, not approval of new s
 
 Use [Graphify as a second reviewer](https://docs.graphify.com/platform/reviews) for caller, dependency and cross-repository impact. Opening a ready PR starts review when the GitHub App is enabled. A later push does not: comment `@graphify review` after the changes, then check the result for the current commit. Investigate findings against the source. No review, an older revision, a skipped assessment or a confidence score alone cannot qualify the PR. Graphify does not replace CodeRabbit approval or the independent proof review.
 
+For [CodSpeed](https://codspeed.io/docs/features/performance-checks/), inspect the hosted report and comparison, not just the process exit code. Investigate performance findings at matched work and quality, fix regressions and explain the measurements in the PR. Push the fix for a new analysis. Do not acknowledge a regression on behalf of the maintainer or hide it by deleting a case. Missing uploads, skipped reviews and rate limits leave the PR open. If the first report has no prior baseline, identify it as an initial measurement, not a speedup.
+
 Before merging, require **all** of the following on the up-to-date revision:
 
 1. CodeRabbit (`coderabbitai[bot]`) submitted an `APPROVED` GitHub review for the exact head commit. Its latest decision still stands. A summary, skipped review, green status or approval of an earlier commit is insufficient.
-2. All checks succeeded, including the required `CodeRabbit` and `Priory CI gate` checks from their expected apps. No missing evidence, unresolved threads, change requests, pending checks or outstanding maintainer decisions.
+2. All checks succeeded, including `CodeRabbit`, `Graphify`, `CodSpeed Performance Analysis` and `Priory CI gate` from their expected apps. Resolve each finding with a fix or a documented, evidence-based response. No missing evidence, unresolved threads, change requests, pending checks or outstanding maintainer decisions.
 3. The PR is within the assigned scope and GitHub permits a normal merge. Bind the merge to the reviewed head SHA. A new push invalidates the decision. Never use an administrator override, disable a protection or give PR jobs merge credentials.
 
 If any condition fails, keep the PR open. Escalate unresolved disputes and changes in scope. Merging does not admit a contract, close S0, authorize implementation, deploy a service, choose a license, publish a crate or authorize cross-repository changes.
