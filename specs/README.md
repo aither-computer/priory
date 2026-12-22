@@ -95,11 +95,11 @@ For deployment, specify checked fixed-width fields and byte order, shape and buf
 
 ### Replaying the specifications
 
-Run `devenv shell` at the repository root to provision Java and `$TLA_JAR`. Alternatively, install Java and set `TLA_JAR` to the absolute path of `tla2tools.jar` from [TLA+ tools v1.8.0](https://github.com/tlaplus/tlaplus/releases/tag/v1.8.0), SHA-256 `b6cd3c359d6b9f5ee8af6699fb8e0e87606cbbff644954fbe79fd8f4b68da6f7`. From the repository root, copy the pair into a temporary directory. Substitute the model name for other cases. Require the expected invariant failure for a negative control, not merely a nonzero exit.
+Run `devenv shell` at the repository root to provision Java, GNU coreutils and `$TLA_JAR`. Alternatively, install Java, `timeout` and `mktemp` (GNU coreutils), and set `TLA_JAR` to the absolute path of `tla2tools.jar` from [TLA+ tools v1.8.0](https://github.com/tlaplus/tlaplus/releases/tag/v1.8.0), SHA-256 `b6cd3c359d6b9f5ee8af6699fb8e0e87606cbbff644954fbe79fd8f4b68da6f7`. From the repository root, copy the pair into a temporary directory. Substitute the model name for other cases. Require the expected invariant failure for a negative control, not merely a nonzero exit.
 
 ```sh
 work=$(mktemp -d)
-cp specs/Pipeline.{tla,cfg} "$work/"
+cp specs/Pipeline.tla specs/Pipeline.cfg "$work/"
 (cd "$work" && timeout 60s java -Xmx512m -cp "$TLA_JAR" tlc2.TLC -workers 1 -config Pipeline.cfg Pipeline.tla)
 ```
 

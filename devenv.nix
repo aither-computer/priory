@@ -45,8 +45,8 @@ in
   profiles =
     lib.genAttrs targets (target: {
       module.languages.rust = {
-        targets = [ target ];
-        components = [
+        targets = lib.mkForce [ target ];
+        components = lib.mkForce [
           "cargo"
           "rustc"
           "rust-src"
@@ -69,8 +69,8 @@ in
       benchmarks.module = {
         packages = [ pkgs.cargo-codspeed ];
         languages.rust = {
-          targets = [ ];
-          components = [
+          targets = lib.mkForce [ ];
+          components = lib.mkForce [
             "cargo"
             "rustc"
           ];

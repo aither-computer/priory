@@ -25,8 +25,9 @@ jobs:
       - id: matrix
         name: Validate and expand the target inventory
         run: |
-          targets=$(jq -ce 'select(type == "array" and length > 0 and
-            length == (unique | length) and all(.[]; test("^[a-z0-9_][a-z0-9_.-]+$")))' ci/targets.json)
+          # Keep the agreed coverage floor, but allow new triples to be added.
+          targets=$(jq -ce 'select(type == "array" and length >= 41 and
+            length == (unique | length) and all(.[]; test("^[a-z0-9_][a-z0-9_.]*(-[a-z0-9_.]+)+\\z")))' ci/targets.json)
           echo "targets=$targets" >> "$GITHUB_OUTPUT"
 
   portability:

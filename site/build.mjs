@@ -9,9 +9,9 @@ const repo = 'https://github.com/aither-computer/priory';
 const assets = 'dist';
 const pages = new Map();
 const targets = JSON.parse(readFileSync('../ci/targets.json', 'utf8'));
-if (!targets.length || new Set(targets).size !== targets.length ||
-    !targets.every(t => typeof t === 'string' && /^[a-z0-9_][a-z0-9_.-]+$/.test(t))) {
-  throw new Error('Expected a nonempty list of unique Rust target triples.');
+if (targets.length < 41 || new Set(targets).size !== targets.length ||
+    !targets.every(t => typeof t === 'string' && /^[a-z0-9_][a-z0-9_.]*(?:-[a-z0-9_.]+)+$/.test(t))) {
+  throw new Error('Expected at least 41 unique Rust target triples.');
 }
 const glyph = `<svg aria-hidden="true" viewBox="0 0 28 28" fill="currentColor"><path d="M14 0l2.3 9.7 7.6-5.6-5.6 7.6L28 14l-9.7 2.3 5.6 7.6-7.6-5.6L14 28l-2.3-9.7-7.6 5.6 5.6-7.6L0 14l9.7-2.3-5.6-7.6 7.6 5.6Z"/><circle fill="#faf5e8" cx="14" cy="14" r="2.4"/></svg>`;
 const rule = `<div class="divide" aria-hidden="true"><svg viewBox="0 0 100 24" fill="currentColor"><path d="M50 0q1 10 12 12-11 2-12 12-2-10-12-12Q48 10 50 0ZM2 12l4-3 4 3-4 3zm88 0 4-3 4 3-4 3z"/><path d="M8 12h30m24 0h30M24 8q12-8 17 0-9 3-17 0Zm0 8q12 8 17 0-9-3-17 0Zm52-8Q64 0 59 8q9 3 17 0Zm0 8q-12 8-17 0 9-3 17 0Z" stroke="currentColor" stroke-width="1.1" fill="none"/></svg></div>`;

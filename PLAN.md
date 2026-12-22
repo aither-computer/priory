@@ -210,6 +210,8 @@ At any stage a packet can be **blocked** with a minimal reproducer, owner, reaso
 
 Assume candidate code, build scripts, notebooks, reference repositories and model artifacts can execute arbitrary code. Run them without publishing credentials, live user data, writable shared caches or access to production machines. Separate dependency acquisition from offline execution. Bound time, memory, disk and output. An untrusted branch cannot replace the workflow that judges it.
 
+The current `Priory CI gate` is **not** that independent evaluator. Pinning a check to the GitHub Actions App authenticates its reporter, not the YAML or the commands it runs. For F4 require a workflow or GitHub App controlled outside the candidate revision, with trusted inputs and grader pinned independently. Prove that a PR replacing its checks with success cannot satisfy that gate. Until then do not use candidate CI as an admission verdict. Changes to the grader or trust policy require separate maintainer review.
+
 Keep public tests useful. Use independently authored extra cases to catch overfitting to examples, not secret requirements. Run a candidate in a sandbox that sees only inputs; compare its bounded outputs outside that sandbox. Never ship protected cases or expected answers inside its binary. On failure, return a minimized public reproducer when possible. A private evaluator is optional; a verifiable public conformance suite is not.
 
 ### CodeRabbit review and merge
