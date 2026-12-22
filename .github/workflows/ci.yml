@@ -57,6 +57,26 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/devenv
+      # CodSpeed 5.8.3's libgit2 cannot open SHA-256 repositories. Keep
+      # measurement and upload intact; only use native Git for commit identity.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: CodSpeedHQ/codspeed
+          ref: cf97829c3a84e2908dc677a444b9ef05008c4914 # v5.8.3
+          submodules: true
+          persist-credentials: false
+          path: .codspeed-runner
+      - name: Build the pinned runner with SHA-256 checkout support
+        working-directory: .codspeed-runner
+        env:
+          CARGO_PROFILE_DEV_DEBUG: 0
+          CARGO_INCREMENTAL: 0
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y autopoint bison flex
+          git apply ../ci/codspeed-sha256.patch
+          cargo build --locked --bin codspeed
+          echo "$PWD/target/debug" >> "$GITHUB_PATH"
       - name: Test inputs, then build the instrumented benchmarks
         run: |
           devenv --profile benchmarks shell -- bash -eu <<'BENCH'
@@ -66,12 +86,8 @@ jobs:
           dirname "$(command -v cargo-codspeed)" >> "$GITHUB_PATH"
           dirname "$(command -v cargo)" >> "$GITHUB_PATH"
           BENCH
-      - uses: CodSpeedHQ/action@01e9a8a1ba73bc29137fe35fcee980e6c565fe16 # v5.8.3
-        with:
-          mode: simulation
-          cache-instruments: false
-          working-directory: ci
-          run: cargo codspeed run
+      - name: Measure and upload public profiles without credentials
+        run: codspeed run --mode simulation --working-directory ci -- 'cargo codspeed run'
 
   site:
     runs-on: ubuntu-24.04

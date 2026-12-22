@@ -1,5 +1,8 @@
 # Changes to any of these can run code on a hosted runner.
 /.github/ @chrisaddy
+/.coderabbit.yaml @chrisaddy
+/AGENTS.md @chrisaddy
+/CLAUDE.md @chrisaddy
 /ci/ @chrisaddy
 /devenv.* @chrisaddy
 /site/ @chrisaddy
