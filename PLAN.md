@@ -265,6 +265,12 @@ Require finite nonnegative tolerances and a finite bound. Reject unexpected NaNs
 
 Specify tolerances per operation, scale, conditioning, dtype and backend. Small well-conditioned `f64` examples can use tight tolerances; that does not license a universal epsilon. For non-identifiable coefficients compare fitted values or identified subspaces, not an arbitrary solution vector. For tied scores document tie-breaking. For PCA, test a subspace rather than the arbitrary sign of a component.
 
+### Property-based testing
+
+Every capability needs a testable law derived from its contract. Fixed examples establish known answers; generated inputs look for counterexamples between them. For example, changing a held-out feature must preserve that fold’s fitted scaler, even when a leaky implementation gets every prediction right. Test the fit, not just the score. See the [packet requirements](specs/Charter.md#property-based-testing) and [five worked property designs](specs/README.md#property-designs).
+
+Design the properties on paper now. After admission, run saved regressions and a bounded, deterministic set of generated cases on affected PRs. Explore more seeds and longer traces in scheduled runs, recording enough to replay failures offline. Keep generators and shrinkers in host-side test tooling, out of library dependencies, device builds and benchmark timings. Passing generated cases does not replace TLC, Anneal/Lean proofs, numerical references or statistical calibration.
+
 ### Statistical policy
 
 - Separate a deterministic log density check, a derivative check, a sampler check and a posterior predictive check. A model can pass three and still fail the fourth. Test constrained and unconstrained coordinates independently.
@@ -365,7 +371,7 @@ Build in order. Each stage has an independent stopping point. Do not make the pr
 | S0 · Before implementation | Complete the Python dispositions, formal contracts and proof obligations in §3, alongside F0–F1. | No unexplained source or missing behavior. Independent review authorizes building factory tooling only. |
 | F2 · Evidence runner | After S0, define a versioned input/result envelope and a local runner that evaluates supplied outputs, explains mismatches and records provenance. | One documented invocation from a fresh checkout grades all four packets offline. Missing, duplicated, non-finite, stale and malformed results cannot receive a pass. |
 | F3 · Independent references | Recreate cases with pinned upstream environments and analytic checks. Establish comparison budgets and independent variants. | Regeneration is repeatable or statistically characterized; unexplained discrepancies block that capability. A changed reference produces a reviewable diff. |
-| F4 · Controlled delivery | Add protected evaluation, issue/PR templates, path ownership, isolation, replay and a small required CI lane. Rehearse a complete handoff and a failed review. | A worker cannot approve its own grader change. A reviewer can replay the failure, reject stale evidence and reproduce a corrected result on the proposed merge revision. |
+| F4 · Controlled delivery | Add protected evaluation, issue/PR templates, path ownership, isolation, replay and a small required CI lane. Rehearse a complete handoff and a failed review. | A worker cannot approve its own grader change. A reviewer can shrink a generated counterexample, replay it offline without the generator, reject stale evidence and reproduce a corrected result on the proposed merge revision. |
 | F5 · Admission review | Run a blind rehearsal using a mix of conforming, subtly incorrect and incomplete reports. Review false positives, costs, omissions and authority. | Maintainer signs off on the evidence and explicitly authorizes a first product packet, or returns the factory to a named stage. |
 
 ### The first queue, in dependency order

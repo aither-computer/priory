@@ -77,6 +77,20 @@ The `metrics` module belongs in the base crate. It must not require Torch, Burn,
 - **Mapping.** `Merge` adds confusion counts from a disjoint shard; `Compute` publishes `(tp + tn, total)` as an exact rational pair. `Reset` clears counts and the prior result. `ExactCounts` compares against individual row labels; `BatchEquivalent` independently counts matches. Enumerate all 16 binary prediction vectors against `[1,0,1,0]`, split `1+3`, then complement predictions in epoch two. For predictions `[1,1,0,1]`, global accuracy is `1/4`; an unweighted average of shard accuracies is `1/2`.
 - **Lean and Anneal obligation.** Prove componentwise sum is associative with a zero identity, preserves all four sufficient statistics for a disjoint union and gives the batch ratio for a nonempty labelled sample. Prove reset is a left boundary for every subsequent run. Verify checked integer additions and nonzero denominator in the future Rust path. The model assumes disjoint shard delivery, not exactly-once transport. Weighted, ignored, thresholded, multiclass, multilabel and empty inputs require separate decisions.
 
+### Property designs
+
+These are [property-based testing](Charter.md#property-based-testing) requirements for future executable packets, not additional TLC states or results from the locked paper exercise. Enumerate small domains instead of relying on random coverage. A wider domain needs its own reviewed contract.
+
+| Property | Construct and compare | Failure to retain when shrinking |
+| --- | --- | --- |
+| `Pipeline.FitIsolation` | Pair `ok` inputs that differ only in `X[d]` (8 vs 800). For each `bd` and `db` request compare fold 1’s fitted statistics, coefficients and prediction for `b`. Fold 2 trains on `d` and may change. | A global scaler changes fold 1’s mean. Keep `d` held out and both training features and targets fixed. |
+| `Posterior.JointPrediction` | Hold the latent draw fixed. Change only the second residual sign on a supplied tape. Only the second predicted value should change. | Broadcasting the first residual hides the change. Keep two rows and unequal residuals in one tape. |
+| `Effects.PlateAverage` | Replay the same latent for both singleton batches. With doubled likelihood weights, their average loss and gradients must match the full batch, with prior and guide counted once. | Scaling the prior changes the average. Keep a nonzero prior contribution. |
+| `Training.Progress` | Compare uninterrupted execution to a restart after the first validated update. Compare logical updates, momentum, weights and validation history, ignoring only the restore event. | Dropping momentum changes the next update. Keep a checkpoint with nonzero momentum and one subsequent step. |
+| `Metrics.BatchEquivalent` | Vary binary predictions and shard order. Compare merged counts with a direct row scan before and after reset. | Averaging shard accuracies fails on unequal shard sizes with different accuracies. Preserve both conditions. |
+
+For the pipeline pilot also generate `repeat`, `overlap` and `width` separately. Shrink away unrelated variation, not the fault: a bad split must fail before fitting, a bad width before transforming the request, and neither may publish a result. Keep the original [16-scenario domain](CL-PIPELINE-001/README.md#input-and-contract) intact.
+
 ### Performance evidence
 
 Formal verification and correctness have priority; cost is the next decision in **every** contract. Hold the named observables fixed before comparing work. The bounded examples are correctness witnesses, not throughput benchmarks.

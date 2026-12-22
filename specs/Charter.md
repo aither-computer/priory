@@ -72,6 +72,16 @@ One directory `specs/<capability-id>/` per packet. Write plain Markdown. Refer t
 
 For each new contract specify memory ownership, minimum runtime, target assumptions and [matched performance cases](README.md#performance-evidence). Include observed costs or a reason they are unevaluated in the review, separately from correctness. Preserve existing locked reports and grading decisions; changes to performance policy alone are not revised scientific outputs.
 
+### Property-based testing
+
+For each new or revised capability, include these fields in the existing packet. At F1 design cases on paper; do not claim an executable run. See the [property designs](README.md#property-designs).
+
+- **Contract:** Give each property an ID. State its preconditions, the input or action sequence to generate, and the observable relation to check. Name the independent oracle or metamorphic comparison, numerical policy and a plausible defect it catches. Generate valid inputs by construction and specified rejection cases separately. For randomized behavior, keep the generator seed separate from the model’s random tape.
+- **Candidate evidence:** Before execution, lock the generator revision, seeds, required input classes, accepted case counts and limits on discards, shrinking and runtime. Report actual counts by class, discarded cases and replay instructions. A missing class or exhausted generation budget is insufficient evidence, never a pass.
+- **Review:** Verify a negative control fails for the intended reason. On failure, preserve the original input and shrink toward a smaller example that still meets the property’s preconditions and fails the same check. Save the concrete witness, including any action order and random tape, as a regression independent of the generator. Replay it before new cases. Never reroll a failing seed to obtain a pass.
+
+### Reference and handoff
+
 The reference record, inline or linked as [reference.md](CL-PIPELINE-001/reference.md), names the canonical origin and immutable release identity, research pin if different, exact paths/symbols, relevant defaults, permitted use, data origin, observed differences and execution status. Declare exact discrete observations separately from numerical or distributional policies. Use the [verdict vocabulary](../PLAN.md#reproducibility-and-evidence). Only a complete passing report can satisfy a case. A deck qualifies a grading exercise when correct reports pass, faulty ones fail **for the intended reason**, and incomplete evidence earns no pass. It does not qualify a library.
 
 Keep the handoff to packet revision, decision, discrepancy and next owner. No branch leases, compute manifests or binary formats are needed for a paper exercise. Add those when an actual run exists.
