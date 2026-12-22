@@ -13,8 +13,9 @@ Start at [pinned issue #2](https://github.com/aither-computer/priory/issues/2), 
 ```bash
 set -euo pipefail
 [[ ${REV:?Set REV from the confirmed handoff} =~ ^[0-9a-f]{64}$ ]]
-git clone --revision="$REV" https://github.com/aither-computer/priory.git priory
+git clone --no-checkout https://github.com/aither-computer/priory.git priory
 cd priory
+git switch --detach "$REV"
 test "$(git rev-parse HEAD)" = "$REV"
 test -r AGENTS.md
 test CLAUDE.md -ef AGENTS.md
