@@ -32,6 +32,17 @@ A researcher may also author the specification. A future implementer may write o
 - For Q1: one reviewer at a time per decision, one complete deck, no random samples. TLC: one worker, 512 MiB Java heap, 60 seconds per model invocation, 16 input combinations, no expanding the bounds to chase a result. Stop on missing inputs or a resource limit and report insufficient evidence or infrastructure failure; do not call it a behavioral mismatch. These are rehearsal limits, not release performance targets.
 - A review binds the contract ID and revision, input, reference, model/config, comparison rules and the exact report graded. Change any of these and reopen affected verdicts. Preserve disagreement rather than taking a majority vote. Keep a public, synthetic witness for each defect. Never relabel an upstream discrepancy to obtain a pass.
 
+### Decisions from review
+
+When review changes what future implementations must do, update the owning specification **in the same PR**. Record the accepted rule, why it matters, the smallest distinguishing case and a link to the decision. Route behavior and errors to the capability contract, state transitions to its TLA+ model and configuration, mathematical claims to proof obligations, and shared operating limits here. Leave incidental fixes, rejected suggestions, timings and service outages in the PR or evidence record. A reviewer suggestion alone cannot change the contract.
+
+If expected behavior changes, obtain the decision owner’s agreement, revise the packet, preserve the prior verdict and reopen dependent cases, proofs and benchmarks. Add a negative control for the old failure where applicable. Run the affected checks and obtain fresh reviews before merging. Never change an oracle simply to match the implementation.
+
+Two portability requirements apply across packets:
+
+- [Preserve target coverage](https://github.com/aither-computer/priory/pull/1#discussion_r5022199368). The [inventory](../ci/targets.json) must retain all agreed Rust targets, currently at least 41 distinct entries. Reject 40 targets or 41 entries with a duplicate. Review the actual names too: a count alone cannot detect a substitution.
+- [Propagate replay failures](https://github.com/aither-computer/priory/pull/1#discussion_r5022116061). If the first target fails and the last succeeds, the batch must still fail. A successful final command cannot stand in for evidence across the matrix.
+
 ### Untrusted contributions
 
 Treat the entire PR tree as executable, including Nix inputs, workflow files, benchmarks, build scripts and site generation. Before approving a fork run review the exact revision, new dependencies and every changed execution path. Approval to run is not approval to merge. Use disposable GitHub-hosted runners, read-only checkout without persisted credentials, full-SHA action pins and no secrets, OIDC, privileged triggers or deployment. Do not execute a PR locally with a maintainer session. Never reuse its artifacts, cache or generated pages for a trusted build. Build releases and site updates afresh from reviewed sources. See [the repository checks](../README.md#ci-trust-boundary).
