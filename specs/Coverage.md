@@ -1,6 +1,8 @@
 # S0 · Source coverage ledger
 
-**Revision 1 · [#6](https://github.com/aither-computer/priory/issues/6) · Open.** Every input has a review route. Only **54 of 8,681 paths** have a symbol trace here: 42 starting files and 12 additional helpers. The other 8,627 have a review question but no symbol trace here. Even the 54 have open remainder. **Zero whole paths or exclusions signed off in this ledger.** No source may be retired on this evidence.
+**Revision 2 · [#6](https://github.com/aither-computer/priory/issues/6) · Open.** Every input has a review route. Only **79 of 8,681 paths** have a symbol trace here: 42 starting files and 37 additional paths. The other 8,602 have a review question but no symbol trace here. Even the 79 have open remainder. **Zero whole paths or exclusions signed off in this ledger.** No source may be retired on this evidence.
+
+[Revision 1](https://github.com/aither-computer/priory/blob/766a81745fcd77e318bdded98ecc49f0066f6a420ab9954bbac45b72dbeff2f2/specs/Coverage.md) remains the baseline. [Classical review](ClassicalReview.md) adds 25 paths and three separate bounded checks. Reopen C1–C3 and M1–M2 for these observations. No changes to the inventory, starting anchors, original five model pairs or locked qualification cases.
 
 [Admission rules](../PLAN.md#3-from-research-to-a-contract) · [Intake caveats](README.md#how-to-read-the-inventory) · [Source observations](traces.tsv) · [Model obligations](#model-obligations) · [Sign-off](#independent-review-and-change-control)
 
@@ -24,25 +26,25 @@
 | py-skip | py-skip | 4 | Recover the reason each catalogue model is disabled and any rejection case. Do not count it as working. |
 | companion | pyx, pxd, pxi, template, patch | 117 | Resolve dispatch, ABI, generated output or patch target; include test templates. Do not assume the 14 SkyPilot patch/diff paths are seven equivalent pairs. |
 
-### Accounting at revision 1
+### Accounting at revision 2
 
 | Proposal | Repositories | Groups | Paths | Paths with a trace |
 | --- | ---: | ---: | ---: | ---: |
-| Keep | 12 | 773 | 5,382 | 54 |
+| Keep | 12 | 773 | 5,382 | 79 |
 | Extract | 18 | 377 | 1,412 | 0 |
 | Aither | 9 | 301 | 1,330 | 0 |
 | Drop | 15 | 94 | 557 | 0 |
-| Total | 54 | 1,545 | 8,681 | 54 |
+| Total | 54 | 1,545 | 8,681 | 79 |
 
-Eight repositories have zero intake rows. Their proposals below still require review of the non-Python evidence in their research notes. Of 1,545 nonempty groups, **34** have a trace; every group contains at least one untraced path. Within large groups review explicit member subsets, not whole directories by analogy.
+Eight repositories have zero intake rows. Their proposals below still require review of the non-Python evidence in their research notes. Of 1,545 nonempty groups, **41** have a trace; every group contains at least one untraced path. Within large groups review explicit member subsets, not whole directories by analogy.
 
 | Record | SHA-256 of exact bytes |
 | --- | --- |
 | repositories.tsv | `ad47b98ee031352ebe6a3c5aa00b28e36f7836677535c4b008bc97c28008b177` |
 | python.tsv | `60583adccfb0f68ebd5cea339a97c861112fe6e881b02b6b57b420a6dd54f623` |
-| traces.tsv | `dc58b8f1330da4accb33c3718fcd5a18101d49e8467aa8c0b79c6009aaf937cd` |
+| traces.tsv | `d12f495e75d7464ee266c76de1480554f184432258543ae3b6bb031db31eae93` |
 
-Reconciliation: split literal tabs retaining empty fields; check unique basenames, 40-hex commits, one proposal per repository matching recommendation and issue, unique inventory keys and one repository per key. Group as above; reconcile `py`, `notebooks` and `intake` **per checkout**, including zeros. Require unique trace keys, no orphan trace or unknown ID, nonempty in-range spans, and each nonblank anchor joined to its own model. A one-off inventory check found 43 source and 11 test paths with 75 path-to-claim links. The 54 locally read source and test files matched the text at their respective immutable GitHub pins; this comparison does not cover the rest of the inventory. No upstream execution. Graphify had Priory context but no index for those upstream repositories; no graph edge or missing edge decides scope.
+Reconciliation: split literal tabs retaining empty fields; check unique basenames, 40-hex commits, one proposal per repository matching recommendation and issue, unique inventory keys and one repository per key. Group as above; reconcile `py`, `notebooks` and `intake` **per checkout**, including zeros. Require unique trace keys, no orphan trace or unknown ID, nonempty in-range spans, and each nonblank anchor joined to its own model. The ledger contains 55 source and 24 test paths with 115 path-to-claim links. Pin comparisons cover the 54 prior paths and the 25 additions, not the rest of the inventory. No upstream execution. Graphify had Priory context but no index for those upstream repositories; no graph edge or missing edge decides scope.
 
 ## Repository proposals
 
@@ -124,7 +126,7 @@ Reconciliation: split literal tabs retaining empty fields; check unique basename
 
 ## Model obligations
 
-These are **ledger-local IDs**, not new packets. Revision 1 fixes the examples, proposed controls and obligations here to the source records above and the following model/config pairs (SHA-256 over the raw `.tla` bytes immediately followed by the `.cfg` bytes, no separator). Count starting paths by `model_anchor`, not by research family. Metrics spans two checkouts. The rows in [traces.tsv](traces.tsv) give the precise call sites, tests and exceptions behind each ID. They are **static observations**, not release observations, runtime traces or test results.
+These are **ledger-local IDs**, not new packets. The following pairs use SHA-256 over the raw `.tla` bytes immediately followed by the `.cfg` bytes, no separator. Count starting paths by `model_anchor`, not by research family. Metrics spans two checkouts. The three additions reuse existing claims without creating intake anchors. The rows in [traces.tsv](traces.tsv) give the precise call sites, tests and exceptions behind each ID. They are **static observations**, not release observations, runtime traces or test results.
 
 | Model | Claims | Anchors | Pair SHA-256 |
 | --- | --- | ---: | --- |
@@ -133,6 +135,9 @@ These are **ledger-local IDs**, not new packets. Revision 1 fixes the examples, 
 | [Effects](Effects.tla) · [config](Effects.cfg) | E1–E3 | 12 | `8aa78d19e1e951c98aca23ba641f155e7daaa83e708bee7612a14fd771c1f21b` |
 | [Training](Training.tla) · [config](Training.cfg) | T1–T3 | 8 | `67d09700ce3184e897dbddfeff8a2b956894e6fb641ddb195e4fafda51605806` |
 | [Metrics](Metrics.tla) · [config](Metrics.cfg) | M1–M2 | 8 | `0e64a25a46878cd85827c092058ecf2120ee2f49b3ff67aa6f56b6fc51dfa136` |
+| [FoldPlan](FoldPlan.tla) · [config](FoldPlan.cfg) | C1 | 0 | `d6369c8a0dd787d12218e79b64f7b4972947406435faac09794eb68641c767cc` |
+| [RefitScore](RefitScore.tla) · [config](RefitScore.cfg) | C2–C3 | 0 | `35ef4613915b91bc8048925404272f24c28cb64fe9d54487685803db5a5762ea` |
+| [MergeCheck](MergeCheck.tla) · [config](MergeCheck.cfg) | M1–M2 | 0 | `1c383ba86ddbe572b5bdb912e2bdbdd002729263f8c1018667628ac14fb815ea` |
 
 For each ID require a Lean relation from initial state through each named action, including error transitions and preserved observations. Prove the stated law beyond the finite bounds under explicit preconditions. Relate actual Rust MIR to that relation via Anneal, accounting for internal stutters, checked representations and progress separately. For deterministic outputs compare all defined observables including failure timing; preserve permitted interleavings and require both directions for any trace-equality claim. For stochastic paths distinguish supplied tape from equality in law. **No Rust symbols, proof receipts, accepted backend assumptions or performance figures yet.** Module names below identify proposed responsibilities, not APIs.
 

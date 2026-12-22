@@ -1,6 +1,39 @@
 // Each worked case is paired with its model and configuration at build time.
 export const examples = [
   {
+    model: 'FoldPlan', slug: 'validate-folds', area: 'Classical ML',
+    title: 'Count each training row',
+    summary: 'A split can hold out every row exactly once and still give one training row twice the weight.',
+    body: `<h2>Five rows, two folds</h2>
+      <p>Number the rows from 0 to 4. Hold out rows 3 and 4 in the first fold and rows 0, 1 and 2 in the second. The held-out lists form a perfect partition.</p>
+      <p>Now train the first fold on <code>[0, 1, 1, 2]</code>. As a set this looks like the complement of the held-out rows. As a sequence it asks the fit to use row 1 twice.</p>
+      <h2>Check before fitting</h2>
+      <p>For this kind of cross-validation, check sample counts first. Then check every position, including the training lists, for range and multiplicity. A bad second fold must prevent the first fit too. Preserve the supplied order when gathering valid rows.</p>
+      <p class="note">This rule is for complementary folds. Sampling with replacement is a different experiment.</p>`,
+  },
+  {
+    model: 'RefitScore', slug: 'score-by-row', area: 'Classical ML',
+    title: 'Score predictions by row',
+    summary: 'The same two predictions can give a mean squared error of 200 or 136. Only one score respects the original rows.',
+    body: `<h2>Start with a fresh fit</h2>
+      <p>Fit a scaler on 0 and 2, then refit it on 10 and 14. The second fit has mean 12 and population variance 4. The old data no longer count. With targets 21 and 29, the fitted line is <code>25 + 4z</code> on the standardized feature, or <code>1 + 2x</code> on the original scale.</p>
+      <h2>Keep the pairings</h2>
+      <p>Row b has input 6 and target 13. Row d has input −2 and target 17. Ask for d first. The predictions are −3 for d and 13 for b. Match by row and the squared errors are 400 and 0. Their mean is <strong>200</strong>.</p>
+      <p>Sorting predictions and targets separately pairs −3 with 13 and 13 with 17. That gives (256 + 16) / 2 = 136. It looks better because it answers a different question.</p>
+      <p class="note">Changing request order must change the returned order, never the score. A missing, repeated or unknown target ID must not produce a score.</p>`,
+  },
+  {
+    model: 'MergeCheck', slug: 'reject-partial-merges', area: 'Metrics',
+    title: 'Reject a partial merge',
+    summary: 'A bad incoming count must not change the answer you already computed.',
+    body: `<h2>One correct prediction</h2>
+      <p>Start with one true positive. The cached accuracy is 1 out of 1. Merge two false positives and a false negative. The correct answer is now 1 out of 4, so the cached result must be replaced.</p>
+      <h2>What if a field is missing?</h2>
+      <p>Suppose a shard supplies one more true positive but omits its false-negative count. Adding the first field before noticing the missing one would corrupt the total. Validate the entire shard before committing any counts.</p>
+      <p>The model also tries a negative count, an empty contribution and an incoming total that would exceed a four-row limit. That small limit makes the boundary easy to check. It is not a proposed limit on datasets.</p>
+      <p class="note">A rejected merge leaves all four counts and the previous result intact. An empty contribution to a nonempty total is different from asking for accuracy with no observations.</p>`,
+  },
+  {
     model: 'Pipeline', slug: 'train-test-leakage', area: 'Classical ML',
     title: 'When a perfect score hides a leak',
     summary: 'Change one held-out row and see what the standardizer learned.',

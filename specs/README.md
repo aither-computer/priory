@@ -1,8 +1,8 @@
 # Priory · Research and specification ledger
 
-**S0 is open.** This is a first reading of all 54 checkouts, a static intake of Python sources and five bounded specifications. It is not a line-by-line semantic review, a translated Python library, an Anneal receipt or evidence of Rust parity. No repository is a dependency just because it is useful to read. No checkout needs to be deleted to follow the recommendations.
+**S0 is open.** This is a first reading of all 54 checkouts, a static intake of Python sources and eight bounded specifications. It is not a line-by-line semantic review, a translated Python library, an Anneal receipt or evidence of Rust parity. No repository is a dependency just because it is useful to read. No checkout needs to be deleted to follow the recommendations.
 
-Use the [coverage ledger](Coverage.md) to locate the review group for any intake path, follow named observations into the five models and see what remains unmapped. [Packet dependencies](Coverage.md#packet-dependencies) identify which evidence to reopen after a change.
+Use the [coverage ledger](Coverage.md) to locate the review group for any intake path, follow named observations into the models and see what remains unmapped. [Classical review](ClassicalReview.md) follows explicit folds through scaling, dense regression and scoring, with separate checks for binary metric merges. [Packet dependencies](Coverage.md#packet-dependencies) identify which evidence to reopen after a change.
 
 [Plan and admission rules](../PLAN.md#3-from-research-to-a-contract) · [Single-crate feature design](../PLAN.md#8-product-architecture-to-test-not-assume) · [Aither investigations](../PLAN.md#10-integration-with-aither) · [Pinned revisions and decisions](repositories.tsv) · [Python source index](python.tsv)
 
@@ -81,6 +81,9 @@ For the manual factory rehearsal, start with the [charter and packet format](Cha
 | [Effects](Effects.tla) · [config](Effects.cfg) | Does the conditioned model reuse its guide draw, reject invalid sites and apply the minibatch multiplier only to the likelihood? | Multiply the global prior by the plate weight. `EachLoss` or `PlateAverage` must fail. |
 | [Training](Training.tla) · [config](Training.cfg) | Are two optimizer steps, validation events and state identical across a full restart, with weights-only resume rejected? | Drop restored momentum. `Progress` must fail before the apparently successful second update. |
 | [Metrics](Metrics.tla) · [config](Metrics.cfg) | Do uneven shards yield the batch answer in either order, with a clean reset for the next epoch? | Retain counters on reset. `ExactCounts` must fail. |
+| [FoldPlan](FoldPlan.tla) · [config](FoldPlan.cfg) | Does preflight reject duplicate training positions before dispatch? | Check only the training set, not multiplicity. `NoEarlyFit` must fail. |
+| [RefitScore](RefitScore.tla) · [config](RefitScore.cfg) | Does refitting replace old moments and score by ID in either request order? | Pair by position. `AlignedLoss` must fail. |
+| [MergeCheck](MergeCheck.tla) · [config](MergeCheck.cfg) | Can a late validation failure corrupt an earlier result? | Apply a count on rejection. `AtomicMerge` must fail. |
 
 These are reference **models**, not a generic Python-to-TLA+ converter. `Posterior` checks safety only; the other configurations also check eventual completion or rejection under weak fairness of the next action. A finite integer or rational witness is not a floating-point law. Do not silently replace a distribution with the set of values it can take.
 
@@ -120,7 +123,7 @@ Formal verification and correctness have priority; cost is the next decision in 
 
 For each executable case fix inputs, dimensions, repetitions, feature set, target, backend and resource budget. Use [CodSpeed and native measurements](../PLAN.md#performance-is-conditional-on-quality) for different questions. Compare an unchanged workload against an accepted baseline. Record hashes and environment, not private data. A missing baseline, unsupported target or noisy run is not a pass. Publish only reviewed measurements, separate from proof status.
 
-For deployment, specify checked fixed-width fields and byte order, shape and buffer bounds, scratch requirements and failure before writes. Prove the refinement across byte order and address width; repeat on [allocated and allocation-free profiles](../PLAN.md#portable-inference-requirements). The CI fixture checks two representation cases, not the five models. Neither timings nor PR permissions are transitions in these scientific specifications.
+For deployment, specify checked fixed-width fields and byte order, shape and buffer bounds, scratch requirements and failure before writes. Prove the refinement across byte order and address width; repeat on [allocated and allocation-free profiles](../PLAN.md#portable-inference-requirements). The CI fixture checks two representation cases, not these models. Neither timings nor PR permissions are transitions in these scientific specifications.
 
 ### Replaying the specifications
 
