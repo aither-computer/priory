@@ -1,4 +1,4 @@
-# Factory charter · revision 1
+# Factory charter · revision 2
 
 FAC-01 and FAC-02 · 2026-12-22 · Operating rules for the manual rehearsal. [Factory stages](../PLAN.md#7-qualifying-the-factory) · [First packet](CL-PIPELINE-001/README.md)
 
@@ -6,7 +6,9 @@ FAC-01 and FAC-02 · 2026-12-22 · Operating rules for the manual rehearsal. [Fa
 
 A researcher should be able to compare a classical fit, a Bayesian analysis and a neural model locally in one Rust crate. Aither is an integration consumer, not a prerequisite. Certify **a named workflow at a pinned revision**, including its errors and state, not Python syntax or a whole library. Track deliberate differences. Prefer no third-party dependencies in the base; an optional engine such as Burn needs a bounded interface and explicit trust assumptions.
 
-The authorized scope covers FAC-01–04 [manual packets](README.md#manual-qualification), verification requirements and the [S0 source ledger](Coverage.md). No product, evaluator, dispatcher, reference-regeneration code or new runtime dependency. An example on the website is not a supported capability. F1 requires maintainer review of all four packets; building factory tools also requires separate human approval after [S0](../PLAN.md#3-from-research-to-a-contract). Only F5 can recommend first product work, and only the maintainer can authorize it.
+The current scope covers FAC-01–04 [manual packets](README.md#manual-qualification), verification requirements and the [S0 source ledger](Coverage.md). No product, evaluator, dispatcher, reference-regeneration code or new runtime dependency is assigned. An example on the website is not a supported capability.
+
+[Revision 2 decision](https://github.com/aither-computer/priory/issues/14): the maintainer must accept the four F1 packets before separately commissioning any internal factory tool. Use [the assignment limits](../PLAN.md#7-qualifying-the-factory). S0 can remain open while tools help collect evidence. No tool approves the evidence it produces. Product implementation still requires accepted S0, a positive F5 decision and explicit maintainer authorization of the named packet. This replaces revision 1's tooling dependency only; it does not change the locked scientific observations.
 
 **CI scope exception.** The maintainer separately authorized PR infrastructure and a standalone target portability fixture. The [deployment requirements](../PLAN.md#portable-inference-requirements) apply to every relevant packet. Declare the minimum of `core`, `alloc` or `std`, required host services, memory limits, artifact representation and numerical policy. Record compiled, interpreted, native and proved results separately. These checks do not certify a capability or authorize product work.
 
@@ -64,7 +66,7 @@ A release refresh is its own review: compare old and new observations, classify 
 
 ## FAC-04 manual limits
 
-One author and one separate reader per deck, one complete grading pass before opening the record. For Q2–Q4 use the checked-in model and configuration unchanged, then one named mutation per disposable copy. Same one-worker, 512 MiB, 60-second limit **per invocation** as Q1. Do not widen bounds. Q1 revision 2 is a separate paper discriminator; no changed TLC coverage. Keep decisions on F1 and S0 with the maintainer.
+One author and one separate reader per deck, one complete grading pass before opening the record. For Q2–Q4 use the checked-in model and configuration unchanged, then one named mutation per disposable copy. Same one-worker, 512 MiB, 60-second limit **per invocation** as Q1. Do not widen bounds. The Q1 and Q4 revision 2 addenda are separate paper discriminators; no changed TLC coverage. Keep decisions on F1 and S0 with the maintainer.
 
 For all four paper packets, the differential comparison is a hand derivation against synthetic observations. The mutation, rejection and property designs name concrete counterexamples. No parser, Rust features, backend, proof receipt or production dependency is under test; fuzzing, compiled feature combinations, device equivalence and reproducible product builds remain unevaluated. Pin release identity and rights separately. Keep the inputs, grading and limits in GitHub, invalidate dependent claims on change and require independent protected evaluation before any product verdict.
 

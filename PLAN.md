@@ -8,7 +8,7 @@ Priory should let someone who knows scikit-learn, PyMC, Pyro or PyTorch Lightnin
 
 **Build the software factory first.** Give it a small piece of work, a way to tell right from wrong that is independent of the implementation, and enough evidence to explain its verdict. Prove that process on deliberately broken answers before asking anyone or any agent to implement Priory.
 
-Start with the [source inventory, first-pass decisions and formal specification map](specs/README.md). An inventory is not semantic coverage. Do not start writing factory or product code until the Python review and specification gate in §3 closes. Even then, starting the factory and starting the library are separate decisions.
+Start with the [source inventory, first-pass decisions and formal specification map](specs/README.md). An inventory is not semantic coverage. [Factory tooling and product work have separate gates](#7-qualifying-the-factory). Internal tools can help review the source inventory; they cannot approve their own results or authorize library work.
 
 ## Contents
 
@@ -122,13 +122,13 @@ Before assigning implementation, attach the actual data or generator, expected r
 
 ## 3. From research to a contract
 
-### S0 · Specification admission, before code
+### S0 · Specification admission, before product code
 
 Freeze the input set by [repository and revision](specs/repositories.tsv), including checkouts recommended for removal. The [file inventory](specs/python.tsv) is the review queue, not a list of things to port. Group related sources into capabilities, including helper modules, upstream tests, notebook cells and native calls that affect behavior. For **every** entry record a reviewed mapping, an equivalent covered case, an Aither handoff, or a justified non-product exclusion. A proposed “Drop” does not erase review obligations. New or changed sources reopen affected mappings.
 
 For each in-scope behavior require a public example, source symbols and exception paths, observable state and events, a TLA+ transition system with bounds and counterexamples, and the corresponding Lean statement and Rust refinement obligation. Specify numerical operations independently of event order. A source file can participate in several contracts. Silence about a branch, dtype or failure mode means **unmapped**, not supported. Never convert a directory name or an AST match into a parity claim.
 
-The gate closes only after independent review of all dispositions, source-to-spec mappings, negative controls, missing behaviors and trust boundaries. Until then only research, specifications and review are authorized. The first five models exercise this process; they do not close S0. See [the specification ledger](specs/README.md) for the reading order and open work.
+The gate closes only after independent review and maintainer acceptance of all dispositions, source-to-spec mappings, negative controls, missing behaviors and trust boundaries. Until then no product work is authorized, including product code disguised as test tooling. Separately approved factory tools may assist this review. The first five models exercise this process; they do not close S0. See [the specification ledger](specs/README.md) for the reading order and open work.
 
 ### Trace the port before retiring Python
 
@@ -381,17 +381,20 @@ Compare an uninterrupted two-step run with a fresh process restored after step o
 
 ## 7. Qualifying the factory
 
-Build in order. Each stage has an independent stopping point. Do not make the product the first test of the machinery that will approve it.
+[Decision #14](https://github.com/aither-computer/priory/issues/14): qualify the factory alongside the source review. Requiring the entire source inventory to be resolved before building an evidence checker would force reviewers to do the checker's job by hand. Do not make the product the first test of the machinery that will approve it.
+
+- **Factory tooling:** after the maintainer accepts F1, require a separate explicit assignment for each internal tool, naming inputs, write scope, dependencies, isolation, budget, independent review and stop conditions. FAC-05 and FAC-06 can start independently of S0 and each other. A grader assignment does not authorize executing references. No authorization to ship tools as library features, change a scientific contract or dispatch work automatically.
+- **Product:** require accepted S0 **and** a positive F5 decision **and** explicit authorization for a named first product packet. Either gate can finish first. A passing reference run, a merge or an accepted tool cannot substitute for either decision. Reopen affected decisions when inputs change.
 
 | Stage | Work after approval | Exit condition |
 | --- | --- | --- |
 | F0 · Charter | Choose the first users, compatibility meaning, source and data rules, decision owners, authority and resource limits. | A reviewer can resolve a disagreement about scope, safety or parity from the charter. No automation needed. |
 | F1 · Manual packets | Turn Q1–Q4 into reviewed case packets. Pin a reference per ecosystem, write down discrepancies and hand-grade good and bad reports. | A second reader reproduces the numbers and identifies every specified defect without talking to the author. |
-| S0 · Before implementation | Complete the Python dispositions, formal contracts and proof obligations in §3, alongside F0–F1. | No unexplained source or missing behavior. Independent review authorizes building factory tooling only. |
-| F2 · Evidence runner | After S0, define a versioned input/result envelope and a local runner that evaluates supplied outputs, explains mismatches and records provenance. | One documented invocation from a fresh checkout grades all four packets offline. Missing, duplicated, non-finite, stale and malformed results cannot receive a pass. |
+| S0 · Parallel source review | Complete the Python dispositions, formal contracts and proof obligations in §3. | No unexplained source or missing behavior. Required for product work, not for tooling. |
+| F2 · Evidence runner | Define a versioned input/result envelope and a local runner that evaluates supplied outputs, explains mismatches and records provenance. | One documented invocation from a fresh checkout grades all four packets offline. Missing, duplicated, non-finite, stale and malformed results cannot receive a pass. |
 | F3 · Independent references | Recreate cases with pinned upstream environments and analytic checks. Establish comparison budgets and independent variants. | Regeneration is repeatable or statistically characterized; unexplained discrepancies block that capability. A changed reference produces a reviewable diff. |
 | F4 · Controlled delivery | Add protected evaluation, issue/PR templates, path ownership, isolation, replay and a small required CI lane. Rehearse a complete handoff and a failed review. | A worker cannot approve its own grader change. A reviewer can shrink a generated counterexample, replay it offline without the generator, reject stale evidence and reproduce a corrected result on the proposed merge revision. |
-| F5 · Admission review | Run a blind rehearsal using a mix of conforming, subtly incorrect and incomplete reports. Review false positives, costs, omissions and authority. | Maintainer signs off on the evidence and explicitly authorizes a first product packet, or returns the factory to a named stage. |
+| F5 · Admission review | Run a blind rehearsal using a mix of conforming, subtly incorrect and incomplete reports. Review false positives, costs, omissions and authority. | Maintainer accepts the factory or returns it to a named stage. No product authorization by implication. |
 
 ### The first queue, in dependency order
 
@@ -403,8 +406,8 @@ The [manual charter and packet format](specs/Charter.md) cover FAC-01–02. [FAC
 | `FAC-02` | `FAC-01` | A single contract format and one source/provenance record that work for Q1. |
 | `FAC-03` | `FAC-02` | Complete Q1 by hand, including the leakage mutant that still scores perfectly. Remove fields that do not help the review. |
 | `FAC-04` | `FAC-03` | Extend to Q2–Q4. Keep shared metadata small; let each domain define its own observables. |
-| `FAC-05` | `FAC-04`, S0 | Replay public good and bad reports with an offline evaluator. Demonstrate failure on a missing case and the wrong contract revision. |
-| `FAC-06` | `FAC-04`, S0 | Independently regenerate the pinned references. Record expected differences and redistribution constraints. |
+| `FAC-05` | Accepted F1, evaluator assignment | Replay public good and bad reports with an offline evaluator. Demonstrate failure on a missing case and the wrong contract revision. |
+| `FAC-06` | Accepted F1, reference assignment | Independently regenerate the pinned references. Record expected differences and redistribution constraints. |
 | `FAC-07` | `FAC-05`, `FAC-06` | Establish statistical gate calibration, environment isolation, protected checks and a negative-control regression suite for the grader. |
 | `FAC-08` | `FAC-07` | Run the blind rehearsal, including a changed base revision, an unavailable reference and a repair handoff. Produce a go/no-go report. |
 
@@ -497,7 +500,7 @@ Sequence by evidence and dependencies, not dates. A phase ends with a reproducib
 
 ### P0 · One complete classical path
 
-After factory admission, start with a CPU-only, offline external Rust consumer. Prove that it can construct aligned data, split rows, fit a transform inside a training fold, fit an ordinary least-squares baseline, predict unseen rows and compute named metrics. Include an incorrect-shape example and an independent replay of Q1. Establish minimal feature and dependency gates here, not in speculative empty crates.
+After S0, F5 and explicit product authorization, start with a CPU-only, offline external Rust consumer. Prove that it can construct aligned data, split rows, fit a transform inside a training fold, fit an ordinary least-squares baseline, predict unseen rows and compute named metrics. Include an incorrect-shape example and an independent replay of Q1. Establish minimal feature and dependency gates here, not in speculative empty crates.
 
 **Exit:** the public example and a second consumer exercise the same fitted-state contract. The leakage mutant fails, row identity is preserved, and a user can trace an error back to a feature or target. Review the API before adding estimators.
 
@@ -619,7 +622,7 @@ Establish budgets from measured baselines. Do not fail a pull request on unexpla
 
 ### Release and incident policy
 
-- When S0 permits product initialization, start the single public package with `name = "priory"`, `version = "0.0.1"` and `license = "MIT OR Apache-2.0"`. Ship [both license texts](README.md#license-and-first-release). This follows the [Rust project’s licensing convention](https://github.com/rust-lang/rust/blob/master/COPYRIGHT): users can choose a short permissive license or one with an explicit patent grant. It does not relicense upstream material. Check provenance and notices independently. Keep the nonpublishable CI fixture separate.
+- When [product work is authorized](#7-qualifying-the-factory), start the single public package with `name = "priory"`, `version = "0.0.1"` and `license = "MIT OR Apache-2.0"`. Ship [both license texts](README.md#license-and-first-release). This follows the [Rust project’s licensing convention](https://github.com/rust-lang/rust/blob/master/COPYRIGHT): users can choose a short permissive license or one with an explicit patent grant. It does not relicense upstream material. Check provenance and notices independently. Keep the nonpublishable CI fixture separate.
 - Confirm supported platforms, minimum Rust version, versioning policy and security contact before accepting outside contributions or publishing. Verify availability and ownership at publication time. No empty name-reservation crates. The maintainer authorizes the first owner publish separately. [Subsequent releases](https://github.com/aither-computer/priory/issues/13) should evaluate protected `main` merges, publish only approved new versions via crates.io Trusted Publishing and skip ordinary merges. A local login is not a CI credential.
 - Pin dependency and reference environments independently. Review new dependencies for maintenance, licensing, unsafe boundaries, default features and transitive cost. Keep public package contents free of research checkouts and restricted data.
 - Release only after an external consumer builds the packaged crate and replays the supported examples. Publish the capability matrix, theorem coverage, trusted assumptions, known limitations, migration notes and evidence for the tagged revision. Publishing remains manual until explicitly changed.
@@ -658,6 +661,6 @@ Avoid a factory larger than its product. If an artifact is never read, remove it
 2. Walk Q1 on paper. Would the proposed evaluator reject the leaky pipeline even with perfect predictions? What evidence would a reviewer need to be convinced?
 3. Walk Q2–Q4. Identify which facts are mathematical, which are conventions and which require a pinned upstream run. Assign an independent reviewer for each domain.
 4. Decide which actions the factory may take unattended, where evaluation runs, what data it may access and when it must stop.
-5. Approve, revise or reject **F0–F1 only**. Review the resulting packets before commissioning an evaluator. Library work remains behind the separate F5 admission decision.
+5. Approve, revise or reject **F0–F1 only**. Review the resulting packets before commissioning an evaluator. Library work still requires S0, F5 and explicit product authorization.
 
 The first success is not a model that fits. It is a reviewer who can explain, reproduce and reject a convincing wrong answer without reading the implementation.

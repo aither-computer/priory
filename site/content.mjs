@@ -110,6 +110,17 @@ Accuracy of all rows   (1 + 0) / 4 = 25%</code></pre>
 
 export const posts = [
   {
+    slug: 'grading-the-grader', date: '2026-12-22',
+    title: 'What a passing report can tell us',
+    summary: 'A training run can report the right final weight and the wrong number of updates. How would we know?',
+    body: `<p>Suppose a training run stops after its first update. After a restart, one batch remains. We expect a batch, one update and a validation. A report lists two updates but still gives the right final weight. Would you accept it?</p>
+      <h2>Read the events, not just the result</h2>
+      <p>We would reject that report. If the event history were missing instead, we couldn’t tell whether the update happened twice. That distinction matters: an incomplete record calls for better evidence, not necessarily a change to the optimizer.</p>
+      <p>Even a perfect report leaves a question open. Did the implementation record every update? We need independent observation and a proof connecting state changes to those events. Our <a href="/examples/resume-training/">bounded restart model</a> checks a small protocol, not a running optimizer.</p>
+      <h2>Two separate decisions</h2>
+      <p>We’re reviewing the grading rules by hand. Once that review is accepted, we can commission internal tools to help check the evidence while we continue reading the Python sources. Starting the Rust library still requires the full source review, an independently tested grading process and explicit approval.</p>`,
+  },
+  {
     slug: 'same-answer-different-experiment', date: '2026-12-22',
     title: 'When the final number hides a mistake',
     summary: 'Three paper exercises ask what a reviewer needs to see beyond a prediction, a loss or a final weight.',

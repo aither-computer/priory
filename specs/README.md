@@ -66,9 +66,27 @@ FAC-01–04 are paper rehearsals. Start with the [charter](Charter.md) and [rele
 | [Q1 · leakage](CL-PIPELINE-001/README.md) and [revision 2 addendum](CL-PIPELINE-001/revision-2.md) | Inspect both prediction boundaries, then distinguish row alignment from sorted values. | `Pipeline` revision 1 only; all-row scaling breaks `FitIsolation`. |
 | [Q2 · posterior](BY-POSTERIOR-001/README.md) | Recover joint covariance, raw iteration and row noise identity independently. | `Posterior` safety only; duplicated noise breaks `JointPrediction`. |
 | [Q3 · replay](VI-REPLAY-001/README.md) | Check the singleton terms even when their average is right. | `Effects` with a doubled singleton prior violates `EachLoss` or `PlateAverage`. |
-| [Q4 · restart](TR-RESUME-001/README.md) | Distinguish incorrect save, incomplete restore and late rejection. | `Training` with restored velocity cleared breaks `Progress`. |
+| [Q4 · restart](TR-RESUME-001/README.md) and [revision 2 addendum](TR-RESUME-001/revision-2.md) | Distinguish incorrect save, incomplete restore, late rejection and an extra applied update despite a correct final tuple. | `Training` revision 1 only; clearing restored velocity breaks `Progress`. |
 
-Replay the [bounded checks](#replaying-the-specifications) separately, following each packet’s exact mutation. The grading records cover positive, faulty and incomplete evidence. No claim of upstream execution, independent hardware performance, formal refinement or product readiness. The maintainer must decide whether to accept the packets, including the Q1 extension. The separate [S0 coverage ledger](Coverage.md) remains open even if F1 is accepted.
+Replay the [bounded checks](#replaying-the-specifications) separately, following each packet’s exact mutation. See the [F1 review](#f1-review) only after grading. No claim of upstream execution, independent hardware performance, formal refinement or product readiness.
+
+### F1 review
+
+**Maintainer decision pending.** Reconcile by packet, intended revision and report ID. A correct rejection counts as a pass. An incomplete report does not establish a behavioral defect.
+
+| Locked record | Pass | Behavior mismatch | Insufficient evidence |
+| --- | ---: | ---: | ---: |
+| [Q1](CL-PIPELINE-001/review.md) | 7 | 9 | 2 |
+| [Q1 addendum](CL-PIPELINE-001/revision-2-review.md) | 1 | 3 | 1 |
+| [Q2](BY-POSTERIOR-001/review.md) | 3 | 7 | 2 |
+| [Q3](VI-REPLAY-001/review.md) | 5 | 6 | 2 |
+| [Q4](TR-RESUME-001/review.md) | 3 | 7 | 2 |
+| [Q4 addendum](TR-RESUME-001/revision-2-review.md) | 1 | 1 | 1 |
+| Total | 20 | 33 | 10 |
+
+The original Q1 could miss independently corrupted batch values and rank-based scoring. The original Q4 included repeated validation, not a repeated update. Keep both addenda alongside the original reports. See the [bounded replay receipt](https://github.com/aither-computer/priory/pull/1#issuecomment-7964235320) for the original models. The records demonstrate discrimination of submitted observations, not that a program reports its real execution. Neither the public cases nor the second AI readings enforce grader isolation.
+
+Recommendation: accept only the hand-grading procedure for these cases. Record acceptance, requested revisions or rejection against the precise packet set in [#14](https://github.com/aither-computer/priory/issues/14). [A tool assignment](../PLAN.md#7-qualifying-the-factory) is a separate decision after F1. The [S0 source review](Coverage.md) remains open.
 
 ## First checkable contracts
 
@@ -137,7 +155,7 @@ cp specs/Pipeline.tla specs/Pipeline.cfg "$work/"
 
 For the Q1 negative control, in the **temporary** `Pipeline.tla` only, replace `Scale(Train(f))` in `FitScaler` with `Scale(Input)` and repeat the last command. Expect `FitIsolation` to fail on a learned scaler. Delete the disposable directory afterwards. Never weaken the invariant to accept a failed run.
 
-## Next semantic review, before writing Rust
+## Next semantic review, before product implementation
 
 1. **Follow the reference surface.** For each pinned repository group the source rows by capability. Start with public signatures, then follow validation, state changes, randomness, shape handling, helper calls, native dispatch, tests and examples. Record branch conditions and where the caller can observe a difference. Review disabled and negative tests explicitly. Expand the source list when an implementation depends on generated or embedded code outside the intake patterns.
 2. **Resolve every group.** Record exact source revision and symbol ranges, behavior ID, model actions and properties or a reviewed exclusion with reason and owner. Mark aliases of the same contract, not multiple independent wins. A platform issue is a handoff, not evidence that no Priory semantics remain. A grouped exclusion must identify its member paths; an unexplained path blocks admission.
