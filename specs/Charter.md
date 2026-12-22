@@ -21,7 +21,7 @@ This charter authorizes writing and reviewing specifications and paper reports. 
 | Expected facts, comparison and verdict | Independent evaluator, separate from the author and any future implementer | Derive from the input and independent mathematics or an approved reference. Grade before reading the author's key. Never infer expected values from the candidate. |
 | Counterexample, proof boundary and integration review | Independent reviewer | Check sources, assumptions, positive and negative controls and the scope of the claim. A different session is a useful second reading, not an access-control boundary. |
 | Accept a contract, admit tooling or release | Human maintainer, as separate decisions | Require the exact revision, evaluator record and unresolved issues. No answer or an absent reviewer means no approval. |
-| Review and merge assigned work | CodeRabbit reviews; the assigned agent may merge under the [merge policy](../PLAN.md#coderabbit-review-and-merge) | Require approval of the current head, passing checks, resolved discussions and all applicable human decisions. |
+| Review and merge assigned work | CodeRabbit reviews for approval and Graphify reviews impact; the assigned agent may merge under the [merge policy](../PLAN.md#coderabbit-review-and-merge) | Require both reviews on the current head, explicit CodeRabbit approval, passing checks, resolved discussions and all applicable human decisions. |
 
 A researcher may also author the specification. A future implementer may write only the assigned product paths and example, never the reference, evaluator, proof policy or thresholds judging that change. Before untrusted execution, F4 must enforce isolation and protected evaluation; a role label alone is insufficient.
 

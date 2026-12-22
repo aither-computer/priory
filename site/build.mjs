@@ -114,7 +114,8 @@ page('/benchmarks/', 'Benchmarks', 'What Priory measures, how to reproduce the r
 <p>Local wall time, 100 samples per case, one iteration per sample. Intel Core Ultra 9 275HX, WSL2 Linux, <code>x86_64-unknown-linux-gnu</code>, Rust nightly <code>bd0fb336e</code>, LLVM 23.1.8, optimized Divan build. The wide range shows why this machine is not a regression threshold.</p>
 ${link('/benchmarks-2026-12-22.txt','Run summary and source hashes')}
 <h2>Continuous testing</h2>
-<p>We use <a href="https://codspeed.io/docs/benchmarks/rust">CodSpeed</a> to compare simulated CPU work on pull requests against the default branch. A simulated cost is not elapsed time on a phone or microcontroller. A speedup only counts if the same checks pass at the same precision and quality.</p>
+<p>Our pull requests run both cases under <a href="https://codspeed.io/docs/benchmarks/rust">CodSpeed</a> CPU simulation. The <a href="${repo}/actions/runs/51135448328/job/157916995646">first measured run with native Git</a> failed at profile upload. We don’t have a hosted baseline or a regression comparison yet.</p>
+<p>A simulated cost is not elapsed time on a phone or microcontroller. A speedup only counts if the same checks pass at the same precision and quality.</p>
 <p>See the <a href="${repo}/actions">CI runs</a> for current checks. We publish reviewed measurements here separately from CI and from formal proofs.</p>
 <h2>Reproduce locally</h2>
 <pre><code>devenv --profile benchmarks shell

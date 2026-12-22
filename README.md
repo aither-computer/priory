@@ -16,6 +16,8 @@ For model checking and site work, run `devenv shell` from this directory. `deven
 
 Sign in yourself and select the intended workspace. In [Repositories](https://app.graphify.com), grant access only to approved repositories and wait for **Indexed**. Organization installs may require owner approval. Ask the assistant to check `setup_status`, list available workspaces and repositories, then trace a caller in the selected repository and verify the cited source. Hosted indexing does not see ignored `research/` clones. Follow the [source retirement rules](specs/README.md#source-tracing-and-retirement) even when no graph is available.
 
+The [Graphify GitHub App](https://docs.graphify.com/platform/reviews) is separate from MCP sign-in. Enable **PR reviews** under **Repositories → Options**. Graphify reviews new, reopened and ready-for-review PRs. After a push, request `@graphify review` on the PR, then inspect the check and findings for that commit. CodeRabbit remains the approving reviewer. Neither review substitutes for proof.
+
 ## Rust portability CI
 
 Every pull request gets one [GitHub Actions job per target](.github/workflows/ci.yml). Edit [the shared target list](ci/targets.json) once for devenv, CI and the website. The base must support allocation-free `no_std` inference; [the requirements](PLAN.md#portable-inference-requirements) distinguish portable model data from a training checkpoint.
@@ -50,6 +52,8 @@ cargo bench --locked --bench portability
 ```
 
 Outside the CodSpeed runner `cargo codspeed run` checks discovery and execution, not performance. The last command measures local wall time. Keep these distinct when updating the [public results](https://priory.land/benchmarks/). Include the source digests, build, hardware, sample count, spread and limits; retain the original output. Never report fixture results as model benchmarks.
+
+**Hosted baseline pending.** CodSpeed 5.8.3 cannot open this SHA-256 Git checkout via libgit2. CI builds the pinned runner with [native Git for commit lookup](ci/codspeed-sha256.patch). Both cases measured, but [the upload](https://github.com/aither-computer/priory/actions/runs/51135448328/job/157916995646) returned `400 Invalid profile metadata`. Keep the gate blocking until a full commit ID is accepted. Never shorten or substitute the revision to obtain a comparison.
 
 ## CI trust boundary
 
