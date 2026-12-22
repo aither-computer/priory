@@ -1,0 +1,8 @@
+# Changes to any of these can run code on a hosted runner.
+/.github/ @chrisaddy
+/ci/ @chrisaddy
+/devenv.* @chrisaddy
+/site/ @chrisaddy
+/Cargo.* @chrisaddy
+/.cargo/ @chrisaddy
+/build.rs @chrisaddy

@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 760 540" fill="none" stroke="#23463a" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8">
+<title>A priory above a wooded valley</title>
+<defs>
+  <pattern id="hatch" patternUnits="userSpaceOnUse" width="4" height="5" patternTransform="rotate(34)"><path stroke-width="1.3" d="M1 -1V6"/></pattern>
+  <pattern id="shade" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="rotate(28)"><rect width="4" height="4" fill="#264538" stroke="none"/><path stroke="#f9f3e4" stroke-width=".8" d="M1 -1V5"/></pattern>
+  <pattern id="tile" patternUnits="userSpaceOnUse" width="13" height="9" patternTransform="skewX(-27)"><rect width="13" height="9" stroke="none" fill="#375849"/><path d="M0 3H13M0 7H13M4 3v4m7 0v5" stroke="#f8f0da" stroke-width=".85"/></pattern>
+  <pattern id="stone" patternUnits="userSpaceOnUse" width="43" height="27"><rect width="43" height="27" stroke="none" fill="#faf4e5"/><path d="M2 7h17m-8-1V2m20 4h5M18 21h20m-16 0v5M0 13h4m27 7v-5h12M9 23h3" stroke-width=".7" opacity=".83"/></pattern>
+  <pattern id="etch" patternUnits="userSpaceOnUse" width="60" height="8" patternTransform="rotate(-14)"><path d="M-1 1h46m4 0h12M7 5h21m5 0h22" stroke-width="1.1"/></pattern>
+  <pattern id="sky" patternUnits="userSpaceOnUse" width="42" height="5"><path d="M-1 2h30m3 0h11" stroke="#c19045" stroke-width="1.7"/></pattern>
+  <g id="ray" stroke="#bd8b3d"><path d="M0-73 0-128M4-74 6-97M8-73 14-116" stroke-width="1.15"/></g>
+  <g id="rays"><use xlink:href="#ray"/><use xlink:href="#ray" transform="rotate(10)"/><use xlink:href="#ray" transform="rotate(20)"/><use xlink:href="#ray" transform="rotate(30)"/><use xlink:href="#ray" transform="rotate(40)"/><use xlink:href="#ray" transform="rotate(50)"/><use xlink:href="#ray" transform="rotate(60)"/><use xlink:href="#ray" transform="rotate(70)"/><use xlink:href="#ray" transform="rotate(80)"/></g>
+  <g id="bird" stroke-width="2.3"><path d="M0 0Q8-2 13 6Q15-2 23-4M8 1l5 5 3-6"/></g>
+  <g id="cloud" stroke-width="1.35" fill="#faf5e8"><path d="M0 27h24q6-6 15-4 0-7 14-7 1-13 13-10 18-17 32 7 17-3 19 8 13-2 16 4l33 2-39 2H10"/><path d="M49 19q6-2 13 1 3-12 14-8m9-6q5 1 7 8m5 4q7-2 12 2M34 25h28m8 0h34m-79 9h52m28 0h30"/></g>
+  <g id="fir" fill="#224536" stroke-width="1.4">
+    <path d="M0 0-4 17l3-1-9 17 6-2-11 16 9-4-12 18 9-4-14 19 9-4-10 15 12-6-16 21 15-6-18 20 13-4-7 9 23-8v17h5v-17l23 9-7-10 15 5-20-22 14 6L12 81l14 7-14-19 10 5L8 54l9 6L7 43l8 4L5 29l6 5-9-19 3 2Z"/>
+    <path stroke="#f8f1de" fill="none" stroke-width="1.35" d="M0 22-4 31m4-1-9 13m7-3-9 13m8-5-9 12m11-4-9 11m8-4-15 13m13-5-13 12m15-5-14 12m18-8-19 17m12-6-13 12m17-6-13 10m13-4-16 10M4 50l5 6M4 67l9 10m-7 8 8 10M4 98l13 13m-8-3 3 5"/>
+  </g>
+  <g id="grove"><use xlink:href="#fir" transform="translate(0,21) scale(.63)"/><use xlink:href="#fir" transform="translate(24) scale(.89)"/><use xlink:href="#fir" transform="translate(58,34) scale(.56)"/><use xlink:href="#fir" transform="translate(42,22) scale(.67)"/></g>
+  <g id="lancet"><path fill="#203e33" d="M0 23V9Q0 4 5 0q5 4 5 9v14z"/><path stroke="#faf4df" stroke-width="1.3" d="M3 20V9l2-5"/><path d="M-2 25h14"/></g>
+  <g id="pair"><use xlink:href="#lancet"/><use xlink:href="#lancet" x="14"/></g>
+  <g id="flag"><path d="M0 3V-36" stroke-width="2.4"/><circle cy="-36" r="2.2" fill="#bd8b3d"/><path stroke="#873021" fill="#a54732" d="M1-33c21-9 25 10 55 0L42-23l10 4C25-8 22-29 1-19Z"/><path d="M4-31c15-5 21 8 38 4m-15 5 7 2" stroke="#f6d59c" stroke-width="1.2"/></g>
+  <g id="turret">
+    <path fill="url(#stone)" d="M-20 1h40l-3 66-34 9z"/><path fill="url(#shade)" d="M6 1h14l-2 64-13 8z"/>
+    <path fill="url(#tile)" d="M-27 1-17-11 0-65l17 54L27 1Z"/><path fill="#1d4034" d="m0-65 6 55L16 0h11L17-11Z"/>
+    <path d="m-16-8 14-46M-22 4h44m-42 3h39M-19 40h37"/><use xlink:href="#lancet" transform="translate(-11,13) scale(.72)"/>
+  </g>
+  <g id="battlement">
+    <path fill="url(#stone)" d="M0 0h63v83L0 87Z"/><path fill="url(#shade)" d="m43 0 20-3v90H42Z"/>
+    <path fill="#fcf4df" stroke-width="2.2" d="M-4-18H6v8h9v-8h12v8h9v-8h11v8h9v-8h10V-2l-4 7H0l-4-7z"/>
+    <path d="M-4-3h70M0 1h61M3 7v3m5-3v4m5-4v4m6-4v4m6-4v4m6-4v4m6-4v4m6-4v4m6-4v4m6-4v4M0 53h61M0 56h61"/>
+    <use xlink:href="#lancet" transform="translate(12,20) scale(.7 1)"/><use xlink:href="#lancet" transform="translate(29,20) scale(.7 1)"/>
+  </g>
+  <g id="buttress" fill="url(#stone)"><path d="M0 0h6v32l4 5v31l4 11H-3l3-9Z"/><path d="M6 0h4v30l5 6v31l5 9-6 3-4-11V37l-4-5z" fill="url(#shade)"/></g>
+  <g id="spire"><path d="M0 0v-17m-6 6H6"/><path fill="#264538" d="M-6 18 0-4l6 22z"/></g>
+  <g id="arch"><path d="M0 0v-9q0-19 17-25 17 6 17 25v8" stroke-width="5"/><path d="M-4-8q0-22 21-31 21 9 21 31M-1-11h5m-2-10 5 3m6-14 1 4m12 1 4-4"/></g>
+  <g id="bush" fill="#203f33"><path d="M0 24q-4-14 9-11Q8 2 20 6q11-13 18 3 14-6 15 8 10-2 13 8Z"/><path stroke="#f5ecd6" d="M4 18q3-5 8-1 2-10 11-7 3-7 11-2m-15 8 8-3m-3 6 8-3m4-1q7-5 10 0m-5 5 7-1" stroke-width="1.25"/></g>
+</defs>
+<!-- Gilded solar disc and the distant hills -->
+<g transform="translate(460 178)" stroke="#b88232"><circle r="67" fill="#e6bb65" opacity=".92"/><circle r="64" fill="url(#sky)" stroke="#fae2a2"/><use xlink:href="#rays"/><use xlink:href="#rays" transform="rotate(90)"/><use xlink:href="#rays" transform="rotate(180)"/><use xlink:href="#rays" transform="rotate(270)"/></g>
+<g opacity=".84"><use xlink:href="#cloud" transform="translate(69 165) scale(.92)"/><use xlink:href="#cloud" transform="translate(488 145) scale(1.12)"/><use xlink:href="#cloud" transform="translate(590 222) scale(.8)"/><path d="M110 210h89m16-1h26m-68 8h28m329-19h100m11 0h37m-128 6h38M180 236h84" stroke-width="1.1"/></g>
+<use xlink:href="#bird" transform="translate(207 128) rotate(-9) scale(1.1)"/><use xlink:href="#bird" transform="translate(248 109) rotate(-11) scale(.83)"/><use xlink:href="#bird" transform="translate(250 143) scale(.6)"/><use xlink:href="#bird" transform="translate(584 112) rotate(10) scale(.8)"/><use xlink:href="#bird" transform="translate(608 94) scale(.58)"/>
+<g opacity=".74" stroke-width="1.3">
+  <path fill="url(#etch)" d="m46 299 53-32 11 1 28-18 28 16 26-9 29 2 26-22 26 9 47 43 160 9 60-28 19 3 31-18 12 6 41-15 14 4 46 29-52 78-486 23z"/>
+  <path fill="#faf5e8" d="m31 316 85-30 15 3 47-24 54 38 50 33 239-23 25-16 16 1 34-24 22 9 29-5 20 8 26-4 33 20-79 86-487-8z"/>
+  <path fill="url(#hatch)" d="m60 315 75-23 18 8 25-35 13 31 22-5 45 26 272 1 66-44-13 25 35-16-8 21 56-18 26-3 18 15-63 75-485 5z"/>
+  <path d="m86 305 27-13m34-26 15 7m-20-11 18 8m430 15-22 18m50-32 20-10 11-1 20 12m-31-8 16 5M38 331q81-7 131-27l41 7m362 9 68-15 49 9 35-6"/>
+</g>
+<g opacity=".9"><use xlink:href="#grove" transform="translate(93,311) scale(.55)"/><use xlink:href="#grove" transform="translate(129,280) scale(.77)"/><use xlink:href="#grove" transform="translate(165,287) scale(.6)"/><use xlink:href="#grove" transform="translate(564,275) scale(.68)"/><use xlink:href="#grove" transform="translate(610,301) scale(.5)"/><use xlink:href="#grove" transform="translate(641,294) scale(.63)"/></g>
+<!-- Chapel, bell tower, enclosing walls and gatehouse -->
+<use xlink:href="#turret" transform="translate(452 213) scale(.8)"/><use xlink:href="#spire" transform="translate(452 161) scale(.75)"/>
+<use xlink:href="#turret" transform="translate(275 213) scale(.86 1.02)"/><path d="M275 147v-15"/>
+<path d="M284 227h179v74H284z" fill="url(#stone)"/><path d="m266 223 49-52 113 6 47 47Z" fill="url(#tile)"/>
+<g stroke-width="2.3">
+  <path fill="url(#stone)" d="M318 121h68l26 10v100l-26 13-67-9Z"/><path d="M386 122l26 9v99l-26 12Z" fill="url(#shade)"/>
+  <path fill="url(#tile)" d="M310 121 351 54l39 67 27 9-27-1Z"/><path fill="#1b3c32" d="M351 54l39 67 27 9-52-68Z"/>
+  <path d="M312 122h78l27 8v6l-27-8h-78zM317 173h69l25 7m-94-3h69l25 7" fill="#eee1c2"/>
+  <use xlink:href="#flag" transform="translate(352 55) scale(.93)"/>
+  <path d="M323 132v39m58-39v39m-2-57-27-47-30 49" stroke-width="1.4"/>
+  <use xlink:href="#pair" transform="translate(331 136) scale(.7 1.2)"/><use xlink:href="#pair" transform="translate(356 136) scale(.7 1.2)"/>
+  <use xlink:href="#pair" transform="translate(392 140) scale(.64 1.14)"/>
+  <circle cx="352" cy="199" r="15" fill="#fcf5e2"/><circle cx="352" cy="199" r="11" fill="#23463a"/><path d="M352 188v22m-11-11h22m-19-8 16 16m-16 0 16-16" stroke="#f7edcf" stroke-width="1.6"/>
+</g>
+<path d="M258 226h110l45-50 55 59 68 15v69H258Z" fill="url(#stone)"/>
+<path fill="url(#tile)" d="m414 176 98 14 41 63-89-14Z"/><path d="M407 176l-51 59h9l48-50 47 55 91 16m-138-77 50 56 89 16" stroke-width="3.2"/>
+<use xlink:href="#spire" transform="translate(413 163)"/>
+<path fill="url(#hatch)" d="M462 240l73 13v67l-73-4Z"/><path d="M385 283v-31q0-23 28-43 28 20 28 43v31z" fill="#f8f0da" stroke-width="2.5"/>
+<path d="M392 281v-29q0-20 21-35 21 15 21 35v29Z" fill="#23463a"/><circle cx="413" cy="236" r="7" stroke="#f8f0da"/><path d="M405 282v-32l-6-9-6 9m41 0-6-9-7 9v32m-16-32 8-7 8 7m-8-7v40m-21-23h42" stroke="#f8f0da"/>
+<use xlink:href="#buttress" x="370" y="234"/><use xlink:href="#buttress" x="447" y="235"/><use xlink:href="#lancet" x="475" y="252"/><use xlink:href="#lancet" x="493" y="256"/>
+<use xlink:href="#turret" transform="translate(541 237) scale(1.07)"/><use xlink:href="#flag" transform="translate(541 169) scale(.62)"/>
+<path d="M207 266h165v65H197Z" fill="url(#stone)"/><path fill="url(#tile)" d="m191 267 54-49 90 1 38 47Z"/><path d="M192 268h179m-171 4h160" stroke-width="2.6"/>
+<use xlink:href="#pair" transform="translate(263 277) scale(.85)"/><use xlink:href="#pair" transform="translate(290 277) scale(.85)"/>
+<use xlink:href="#battlement" transform="translate(199,251) scale(.93,1.1)"/>
+<path d="M202 232v-48"/><use xlink:href="#flag" transform="translate(202 211) scale(.72)"/>
+<path d="M212 341v-31h17v7h12v-7h16v7h11v-7h16v7h11v-7h17v7h11v-7h89v-15h13v7h13v-7h13v7h13v-7h13v7h14v-7h13v7h14v-7h15v66Z" fill="url(#stone)"/>
+<path fill="url(#hatch)" d="M216 323h183l142-16v36l-132 21-178-6Z"/><path d="M233 322h167l130-14m-296 18h166l133-14" stroke-width="2.3"/>
+<use xlink:href="#battlement" transform="translate(502,292) scale(1.08,.76)"/>
+<use xlink:href="#battlement" transform="translate(321,278) scale(1.35,.95)"/>
+<path d="M336 353v-24q0-21 23-31 23 10 23 31v24" fill="#f9f1db" stroke-width="2.8"/><path d="M342 354v-24q0-17 17-25 17 8 17 25v24Z" fill="#183429"/>
+<path d="M346 345v-15q0-12 13-20m-8 33v-10m10-34v6m-16 0 4 5m-11 4 6 5m24-17-3 6m9 1-5 6"/>
+<!-- Outcrop, foliage and winding road -->
+<path fill="url(#stone)" d="m82 401 46-37 49-9 24-16 27 5 43-10 48 9 32 6 16-1 48-12 23 4 71-7 57 8 39 31 67 11-14 66-111 25-156 5-190-16-101-29Z"/>
+<path fill="url(#shade)" d="m118 412 48-44 53-23 30 1 39-11 39 15-35 10-23 29-35-4-19 24-36-2-8 22zm280-51 51-23 49-4 56 7 35 27 54 12-31 71-77-11-41-41-65-9z"/>
+<path fill="url(#etch)" d="m172 439 49-48 39 1 30-25 36-12 44 3-41 18 5 33-39 40Zm206-72 43-26 48 26 49 12 46 62-131-27-39-28Z"/>
+<path d="M345 346q-42 10-30 19c14 11 155 14 123 32-25 14-112 20-137 33l-40 9 84 14 146-42 3-18-18-11-82-10-52-10 25-16" fill="#faf3e2"/>
+<path d="M338 362q17 7 42 8m-48-9 4-4m-22 13q7 6 24 8m-8-1 51 8m-9-10q56 4 74 12m-105-19 14 3m-47 46 53-8m13-4 48-6m-85 19 57-8M205 384l17-9 15-1 19-11 29-5m-111 51 21-12 15 2m45 1 17-6 16-20 14-3m-20 19 29-11m-25 16 26-9m-8 12 26-6m-25 11 31-7m122-31 19-6 25 1 22 9 28-4m-62 10 24-1 11 8 21-1m-54 3 36 10m-8 10 18-1m-43 8 47 14" stroke-width="2"/>
+<use xlink:href="#grove" transform="translate(113,294) scale(1.05)"/><use xlink:href="#fir" transform="translate(166,260) scale(.88)"/>
+<use xlink:href="#grove" transform="translate(567,263) scale(1.25)"/><use xlink:href="#fir" transform="translate(617,246) scale(1.3)"/>
+<use xlink:href="#bush" x="189" y="318"/><use xlink:href="#bush" x="245" y="322"/><use xlink:href="#bush" x="408" y="316"/><use xlink:href="#bush" x="453" y="317"/>
+<use xlink:href="#bush" x="225" y="369"/><use xlink:href="#bush" x="466" y="378"/>
+<!-- Three-span bridge, river and banks -->
+<path d="M148 439q162-3 264 35l169-8-18-28-259-29Z" fill="url(#etch)"/>
+<path d="M196 462q75-49 176-53 106-7 198 40l-11 19-48-4q0-29-35-34-32 1-29 39l-19 1q-5-45-43-49-40 4-46 49l-19-3q-1-33-30-34-34 5-36 33Z" fill="url(#stone)" stroke-width="2.7"/>
+<path d="M194 456q175-98 378-12l-1 8q-195-86-377 11Z" fill="#faf1d9" stroke-width="2"/>
+<path d="M318 445q-16-26-43-11m47 25q-10-42-42-29m56 33q9-42 43-44m57 45q-9-39-40-44m51 26q13-34 49-14m-181 1 6-4m1 14 8-7m-2 14 8-8m-7 13 5-6m96-13 8 8m-3-4 6 6m-6 0 6 6M257 468h62m-44 6h28m29 4h60m-38-6h31m13 4h53m-42 4h24m4-9h59m-15 5h59m-151 14h48m-126-5h66m-24 8h50m-79 7h42m3 4h43"/>
+<path d="M273 460q11-29 31-21-21-18-37 21Zm77 6q5-28 40-43-36 2-47 43Zm104-7q9-25 32-26-26-9-37 28Z" fill="url(#shade)"/>
+<use xlink:href="#grove" transform="translate(65,330) scale(1.12)"/><use xlink:href="#fir" transform="translate(57,290) scale(1.12)"/><use xlink:href="#grove" transform="translate(600,334) scale(1.15)"/><use xlink:href="#fir" transform="translate(695,288) scale(1.23)"/>
+<path fill="url(#shade)" d="m16 428 32 3 36-12 27-1 21-14 28 6 13-19 20 17 45 4 35 29-15 16 34 16-41 11-122-16-39-19Zm451 56 33-19-17-16 57-36 54-10 12 7 33-5 59 25 52-7-50 22-56 13-34 13-75 8Z"/>
+<use xlink:href="#bush" x="118" y="396"/><use xlink:href="#bush" x="172" y="392"/><use xlink:href="#bush" x="206" y="413"/><use xlink:href="#bush" x="494" y="409"/><use xlink:href="#bush" x="534" y="386"/><use xlink:href="#bush" x="565" y="392"/>
+<path d="M40 445q70 6 112 28l84 12 65 5m-140-10 60 10 45 4m-56 1 36 6 34 1m-8 5 41 4m-25-12 34 2m32 10h80m-57 6 26-1m13-10 53-4m-24-4 24-5 77-9 73-8 67-22m-169 41 48-9m16 1 32-8m-89 20 50-7m-100 16 28-4m166-32 34-12m-639-9 25 3m13 5 41 12"/>
+<path d="M61 434q85 6 102 22l70 11m-122-31 42 7 63 17 32 1m-101-38 23 13 49 12m-33-24 31 5 18 8m314 9 30-5 41-19m-101 39 52-7 36-10 35-5m-112 29 57-8 71-19m-128-2 30-10 16 2 24-10m-80 22 25-12" stroke="#f8f0da" stroke-width="2"/>
+</svg>

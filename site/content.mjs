@@ -1,0 +1,108 @@
+// Each worked case is paired with its model and configuration at build time.
+export const examples = [
+  {
+    model: 'Pipeline', slug: 'train-test-leakage', area: 'Classical ML',
+    title: 'When a perfect score hides a leak',
+    summary: 'Change one held-out row and see what the standardizer learned.',
+    body: `<h2>Fit a straight line</h2>
+      <p>Train on inputs 0, 2 and 4 with targets 1, 5 and 9. Hold back inputs 6 and 8. The training mean is 2 and the population variance is 8/3. Standardize using those values, then fit a line with an intercept.</p>
+      <pre><code>Training inputs       0   2   4
+Training targets      1   5   9
+Held-out inputs       6   8
+Predictions          13  17</code></pre>
+      <p>The line is <code>y = 2x + 1</code>. Its mean squared error on the two held-out rows is zero.</p>
+      <h2>Change just one input</h2>
+      <p>Replace the held-out 8 with 800. The prediction for that row becomes 1,601. The fitted mean must still be 2, the variance must still be 8/3 and the prediction for 6 must still be 13.</p>
+      <p class="note">If we had standardized all five original rows before splitting, the mean would have been 4. The original line would still score perfectly. Checking the fitted state catches a bug the score misses.</p>
+      <h2>Now switch the folds</h2>
+      <p>Train instead on 6 and 8, with targets 13 and 17. The training mean is 7. When 8 becomes 800, the mean must become 403. A check that demands the same fitted state in both experiments would now reject the <em>correct</em> answer.</p>
+      <p>The isolation rule applies to each fit separately. Read <a href="/blog/grading-a-pipeline/">how we grade the two folds</a>.</p>`,
+  },
+  {
+    model: 'Posterior', slug: 'future-observations', area: 'Bayesian',
+    title: 'One mean, two future observations',
+    summary: 'Distinguish uncertainty about a parameter from the noise in a new measurement.',
+    body: `<h2>Start with two measurements</h2>
+      <p>Give an unknown mean a standard Normal prior. Observe 1 and 3 with independent Normal noise of standard deviation 1. The prior and both observations each contribute one unit of precision.</p>
+      <pre><code>Posterior mean        (0 + 1 + 3) / 3 = 4/3
+Posterior variance    1 / 3
+Predictive variance   1 / 3 + 1 = 4/3</code></pre>
+      <h2>Keep the observations together</h2>
+      <p>For a single retained draw of the mean, generate two observations with separate noise values. If the mean is 5/3 and the noise values are −1 and +1, the resulting observations are 2/3 and 8/3.</p>
+      <p class="note">Drawing a new mean for each observation preserves both marginal variances but destroys their shared covariance of 1/3.</p>
+      <p>The finite model tracks chain identity, warmup and the source of each observation. The numbers are witnesses to the arithmetic, not samples from a Normal generator.</p>`,
+  },
+  {
+    model: 'Effects', slug: 'replay-a-guide', area: 'Inference',
+    title: 'Replay a guide without drawing twice',
+    summary: 'Follow a latent value from a variational guide into the model that scores it.',
+    body: `<h2>Draw once</h2>
+      <p>Use the <a href="/examples/future-observations/">two-measurement model</a>. A guide proposes a value for the unknown mean. The model must score that same value against its prior and the observations. Drawing a replacement would score a different proposal.</p>
+      <h2>Take a smaller batch</h2>
+      <p>At a proposed mean of 2, each observation has a squared residual of 1. The prior contributes a squared distance of 4. Ignoring constants and the common factor of one half, the full score is 6.</p>
+      <pre><code>Full data         4 + 1 + 1 = 6
+One observation   4 + 2 × 1 = 6
+Wrong scaling     2 × (4 + 1) = 10</code></pre>
+      <p class="note">The likelihood represents a sample of the observations. The prior belongs to the whole model. Only the likelihood gets the batch multiplier.</p>
+      <p>For other proposals the individual batch scores can differ. Their average must match the full-data result. The model also checks duplicate names, event shape and the guide entropy term.</p>`,
+  },
+  {
+    model: 'Training', slug: 'resume-training', area: 'Deep learning',
+    title: 'Resume the experiment, not just the weights',
+    summary: 'Two optimizer steps reveal exactly what a checkpoint needs to preserve.',
+    body: `<h2>Follow one weight</h2>
+      <p>Start with a weight and velocity of zero. Predict <code>2w</code> against a target of 1, with half squared error as the loss. At each step add the gradient to half the previous velocity and subtract one tenth of that new velocity from the weight.</p>
+      <pre><code>Step    Gradient    Velocity    Weight
+   1        −2.0        −2.0      0.20
+   2        −1.2        −2.2      0.42</code></pre>
+      <h2>Interrupt after step one</h2>
+      <p>Restore the weight of 0.20 but forget the velocity. The second update now uses −1.2 instead of −2.2, ending at 0.32. It still improves the loss. It is a different experiment.</p>
+      <p class="note">A checkpoint for inference can contain just the prediction state. A training checkpoint must also recover optimizer state and the position in the run.</p>
+      <p>The model compares the event sequence of a continuous run with a full restart. It rejects a weights-only restart before the next update.</p>`,
+  },
+  {
+    model: 'Metrics', slug: 'uneven-batches', area: 'Metrics',
+    title: 'Why averaging accuracies can be wrong',
+    summary: 'Combine two unequal batches without giving the smallest one the most influence.',
+    body: `<h2>Four rows, two batches</h2>
+      <p>Predict <code>[1, 1, 0, 1]</code> for labels <code>[1, 0, 1, 0]</code>. The first batch contains just the first row, and it is correct. The second batch contains three rows, all incorrect.</p>
+      <pre><code>Average of accuracies  (1 + 0) / 2 = 50%
+Accuracy of all rows   (1 + 0) / 4 = 25%</code></pre>
+      <h2>Merge counts first</h2>
+      <p>Carry the number of correct predictions and total observations for each batch. Add those counts separately. Divide once, after both batches arrive.</p>
+      <p class="note">Reversing the arrival order must leave the result unchanged. Starting a new epoch must clear both counts.</p>
+      <p>The model explores all 16 binary prediction vectors for these labels, both merge orders and a second epoch with the predictions flipped.</p>`,
+  },
+];
+
+export const posts = [
+  {
+    slug: 'grading-a-pipeline', date: '2026-12-22',
+    title: 'Which fit should change?',
+    summary: 'A five-row exercise for the people who will judge Priory’s first pipeline.',
+    body: `<p>Imagine two reports from a regression experiment. Both predict every target correctly. One learned the scaling statistics from three training rows. The other quietly used all five rows. What would you need to see to tell them apart?</p>
+      <h2>Ask for the fitted state</h2>
+      <p>In our <a href="/examples/train-test-leakage/">worked example</a>, the training inputs are 0, 2 and 4. A report with a fitted mean of 4 rather than 2 has already failed, even before we look at the predictions. We ask for the training row identities too: a mean alone cannot tell us where it came from.</p>
+      <h2>Give the reviewer a harder case</h2>
+      <p>Change one held-out input from 8 to 800, keeping its label fixed. Then swap the roles of the training and held-out rows. The same change that must leave the first fit alone must now affect the second. Our reviewer has to catch both a scaler that sees too much and a second fit that stubbornly stays the same.</p>
+      <p>Order matters too. If we ask for the changed row first, its prediction must come first. A score that compares the reversed predictions with the original target order penalizes the model for a bookkeeping error.</p>
+      <h2>Review before automation</h2>
+      <p>Our first manual review packet contains 18 synthetic reports. Some describe incorrect behavior. Others omit the evidence needed to decide. A missing fitted mean cannot establish leakage, but it cannot establish a clean fit either.</p>
+      <p>This exercise is about the reviewer’s judgment. The <a href="/docs/#verification">bounded specification</a> checks a separate question: which states the model can reach. Neither is a claim about a shipped Rust estimator.</p>`,
+  },
+  {
+    slug: 'before-the-first-fit', date: '2026-12-22',
+    title: 'Before the first fit',
+    summary: 'Why we started a Rust machine learning library by looking for convincing wrong answers.',
+    body: `<p>A straight line can score perfectly even when a pipeline learns from the test set. That makes it an excellent first example for Priory.</p>
+      <p>Suppose we standardize a column, then fit a line with an intercept. If we accidentally include test rows when we compute the scale, the fitted line can compensate for the change of coordinates. Both pipelines produce the right predictions. Only one respected the split.</p>
+      <h2>What should a test observe?</h2>
+      <p>Our <a href="/examples/train-test-leakage/">first worked case</a> keeps the training rows fixed and changes a single held-out value. We inspect the fitted mean and variance. If either changes, we have learned something we should not know.</p>
+      <p>We found similar traps across the four libraries that inspired us. A Bayesian prediction can have the right mean but the wrong uncertainty. A variational objective can give the prior too much weight. A resumed training run can keep improving while taking the wrong steps.</p>
+      <h2>Writing down the promise</h2>
+      <p>We are describing these behaviors in TLA+, a language for specifying systems as states and transitions. For each case we deliberately change one rule and check that the model checker detects the difference. A specification that accepts the broken behavior needs more work.</p>
+      <p>The initial five models passed their bounded checks and each rejected its targeted change. That tells us something about the specifications. It says nothing yet about a Rust implementation.</p>
+      <h2>What comes next</h2>
+      <p>We are mapping the reference behavior to precise contracts before writing the library. We intend to verify Rust against those contracts using Anneal and Lean, and to make the assumptions around external kernels visible. In the meantime, you can <a href="/examples/">work through the cases</a> and inspect each model yourself.</p>`,
+  },
+];

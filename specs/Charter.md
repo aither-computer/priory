@@ -1,0 +1,65 @@
+# Factory charter · revision 1
+
+FAC-01 and FAC-02 · 2026-12-22 · Operating rules for the manual rehearsal. [Factory stages](../PLAN.md#7-qualifying-the-factory) · [First packet](CL-PIPELINE-001/README.md)
+
+## Mandate
+
+A researcher should be able to compare a classical fit, a Bayesian analysis and a neural model locally in one Rust crate. Aither is an integration consumer, not a prerequisite. Certify **a named workflow at a pinned revision**, including its errors and state, not Python syntax or a whole library. Track deliberate differences. Prefer no third-party dependencies in the base; an optional engine such as Burn needs a bounded interface and explicit trust assumptions.
+
+This charter authorizes writing and reviewing specifications and paper reports. FAC-01–03 stop after Q1. No product, evaluator, dispatcher, reference-regeneration code or new runtime dependency. An example on the website is not a supported capability. Completing F1 requires the other three packets; building factory tools also requires separate human approval after [S0](../PLAN.md#3-from-research-to-a-contract). Only F5 can recommend first product work, and only the maintainer can authorize it.
+
+**CI scope exception.** The maintainer separately authorized PR infrastructure and a standalone target portability fixture. The [deployment requirements](../PLAN.md#portable-inference-requirements) apply to every relevant packet. Declare the minimum of `core`, `alloc` or `std`, required host services, memory limits, artifact representation and numerical policy. Record compiled, interpreted, native and proved results separately. These checks do not certify a capability or authorize product work.
+
+**Performance review.** Correctness and formal verification come first, performance immediately after. Every packet and review records expected time, memory and allocation costs or explains why they do not change. For executable work specify the matched baseline, representative sizes, quality check, metric and budget before measuring. Attach CodSpeed evidence and any required native measurements, investigate regressions and publish reviewed results [with their limits](../PLAN.md#performance-is-conditional-on-quality). The authorized CI-only benchmarks do not open the product gate.
+
+## Who decides
+
+| Decision | Accountable party | Required separation |
+| --- | --- | --- |
+| Scope, compatibility differences, dependency, data rights, exception or priority | Priory's human maintainer (the repository owner until explicitly delegated) | A disputed default stays blocked. Record the decision in the packet and bump its revision. No agent can waive a gate. |
+| Source record and mathematical claim | Researcher and specification author | Cite the release and trace the behavior, including errors. The author cannot approve their own contract. |
+| Expected facts, comparison and verdict | Independent evaluator, separate from the author and any future implementer | Derive from the input and independent mathematics or an approved reference. Grade before reading the author's key. Never infer expected values from the candidate. |
+| Counterexample, proof boundary and integration review | Independent reviewer | Check sources, assumptions, positive and negative controls and the scope of the claim. A different session is a useful second reading, not an access-control boundary. |
+| Accept a contract, admit tooling, merge or release | Human maintainer, as separate decisions | Require the exact revision, evaluator record and unresolved issues. No answer or an absent reviewer means no approval. |
+
+A researcher may also author the specification. A future implementer may write only the assigned product paths and example, never the reference, evaluator, proof policy or thresholds judging that change. Before untrusted execution, F4 must enforce isolation and protected evaluation; a role label alone is insufficient.
+
+## Operating limits
+
+- One active packet, one owner per artifact. Review the locked packet independently; no live coaching. One attempt and at most one evidence-driven repair per assignment. Escalate repeated failures, a new dependency, unverifiable provenance, incompatible evidence, unbounded work or a change of scope to the maintainer with the smallest counterexample. No retry until a new decision.
+- Allowed unattended: read public sources as data; write assigned review documents; perform hand calculations; run the named bounded TLC checks on disposable copies. Fetch public release artifacts separately and check their hashes before use. No executing research checkouts, installing upstream Python environments, private datasets, privileges, credentials, cross-repository mutations, deletion of clones, autonomous merge or publishing. Site publication is a separate maintainer-authorized task limited to reviewed public assets under the [site policy](../README.md#keeping-the-site-current); never expose review inputs or the grading key as downloads.
+- For Q1: one reviewer at a time per decision, one complete deck, no random samples. TLC: one worker, 512 MiB Java heap, 60 seconds per model invocation, 16 input combinations, no expanding the bounds to chase a result. Stop on missing inputs or a resource limit and report insufficient evidence or infrastructure failure; do not call it a behavioral mismatch. These are rehearsal limits, not release performance targets.
+- A review binds the contract ID and revision, input, reference, model/config, comparison rules and the exact report graded. Change any of these and reopen affected verdicts. Preserve disagreement rather than taking a majority vote. Keep a public, synthetic witness for each defect. Never relabel an upstream discrepancy to obtain a pass.
+
+### Untrusted contributions
+
+Treat the entire PR tree as executable, including Nix inputs, workflow files, benchmarks, build scripts and site generation. Before approving a fork run review the exact revision, new dependencies and every changed execution path. Approval to run is not approval to merge. Use disposable GitHub-hosted runners, read-only checkout without persisted credentials, full-SHA action pins and no secrets, OIDC, privileged triggers or deployment. Do not execute a PR locally with a maintainer session. Never reuse its artifacts, cache or generated pages for a trusted build. Build releases and site updates afresh from reviewed sources. See [the repository checks](../README.md#ci-trust-boundary).
+
+## Reference decisions
+
+Use these stable **source targets** for F1. Select the source distribution in the linked release metadata by the SHA-256 below. The [54 research pins](repositories.tsv) identify what was read, not what will be certified. A moving checkout does not override a release. A release pin is not an environment lock or a Python execution. The independent authority for the numeric examples is the stated mathematics.
+
+| Packet | Distribution | Source archive SHA-256 |
+| --- | --- | --- |
+| Q1 | [scikit-learn 1.10.0](https://pypi.org/pypi/scikit-learn/1.10.0/json) | `e69db5781da26e02a7b626538ca35738036431239ca29b45ce7c37a9bdc2c219` |
+| Q2 | [pymc 6.5.1](https://pypi.org/pypi/pymc/6.5.1/json) | `0c2cdf574c9067879195db8af113b6955bfd01b380998d93df623c0a0f7a1786` |
+| Q3 | [pyro-ppl 1.9.3](https://pypi.org/pypi/pyro-ppl/1.9.3/json) | `716decb35fb402ea18bfce02e3ef8986adc970d5ab5e0db1fe1d5ffa61d1fbbf` |
+| Q4 | [pytorch-lightning 2.6.6](https://pypi.org/pypi/pytorch-lightning/2.6.6/json) | `52c52b20522dd3d3feb3bb3aae2dbe3f291e8e836d4111a74cfd72e9df018834` |
+
+A release refresh is its own review: compare old and new observations, classify differences, retain old evidence. F3 must independently lock the interpreter, transitive packages, native libraries and execution settings before claiming replay. Do not import source, tests or datasets from the reference into Priory. Use synthetic data unless rights and attribution have been reviewed.
+
+## Packet format · revision 1
+
+One directory `specs/<capability-id>/` per packet. Write plain Markdown. Refer to a shared model by relative link; do not fork it. These are the required fields, not a serialization protocol.
+
+| Artifact | Required contents | Why a reviewer needs it |
+| --- | --- | --- |
+| `README.md` · contract | ID, revision, stage and decision owner; goal, dependencies, scope, exclusions and differences; reference record; inputs, observables, errors, comparison, progress, proof obligations, public example, limits and replay | Derive the answer without looking at the key. |
+| `reports.md` · candidate evidence | Packet revision, case IDs, exact inputs or named variants, observed outputs/state/events or error. Declare any lossless shorthand. No verdict labels. | Distinguish behavior from an absent, malformed or stale report. |
+| `review.md` · separate grading record | Same ID/revision, independent derivation, per-case disposition and first diagnostic, negative control and detector, evidence actually obtained, remaining trust assumptions, reviewer role, handoff and decision | Reconcile two readings; distinguish model checking, conformance and approval. |
+
+For each new contract specify memory ownership, minimum runtime, target assumptions and [matched performance cases](README.md#performance-evidence). Include observed costs or a reason they are unevaluated in the review, separately from correctness. Preserve existing locked reports and grading decisions; changes to performance policy alone are not revised scientific outputs.
+
+The reference record, inline or linked as [reference.md](CL-PIPELINE-001/reference.md), names the canonical origin and immutable release identity, research pin if different, exact paths/symbols, relevant defaults, permitted use, data origin, observed differences and execution status. Declare exact discrete observations separately from numerical or distributional policies. Use the [verdict vocabulary](../PLAN.md#reproducibility-and-evidence). Only a complete passing report can satisfy a case. A deck qualifies a grading exercise when correct reports pass, faulty ones fail **for the intended reason**, and incomplete evidence earns no pass. It does not qualify a library.
+
+Keep the handoff to packet revision, decision, discrepancy and next owner. No branch leases, compute manifests or binary formats are needed for a paper exercise. Add those when an actual run exists.

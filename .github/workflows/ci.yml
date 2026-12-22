@@ -1,0 +1,98 @@
+name: Priory CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: priory-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      targets: ${{ steps.matrix.outputs.targets }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: matrix
+        name: Validate and expand the target inventory
+        run: |
+          targets=$(jq -ce 'select(type == "array" and length > 0 and
+            length == (unique | length) and all(.[]; test("^[a-z0-9_][a-z0-9_.-]+$")))' ci/targets.json)
+          echo "targets=$targets" >> "$GITHUB_OUTPUT"
+
+  portability:
+    name: Compile and test (${{ matrix.target }})
+    needs: inventory
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.inventory.outputs.targets) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/devenv
+      - name: Compile target object and execute target tests
+        env:
+          TARGET: ${{ matrix.target }}
+        run: devenv --profile "$TARGET" shell -- bash ci/target.sh "$TARGET"
+
+  benchmarks:
+    name: CodSpeed CPU simulation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/devenv
+      - name: Test inputs, then build the instrumented benchmarks
+        run: |
+          devenv --profile benchmarks shell -- bash -eu <<'BENCH'
+          cd ci
+          cargo test --locked --lib
+          cargo codspeed build
+          dirname "$(command -v cargo-codspeed)" >> "$GITHUB_PATH"
+          dirname "$(command -v cargo)" >> "$GITHUB_PATH"
+          BENCH
+      - uses: CodSpeedHQ/action@01e9a8a1ba73bc29137fe35fcee980e6c565fe16 # v5.8.3
+        with:
+          mode: simulation
+          cache-instruments: false
+          working-directory: ci
+          run: cargo codspeed run
+
+  site:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/devenv
+      - name: Build site and check links and specification coverage
+        run: devenv --profile site shell -- node site/build.mjs
+
+  gate:
+    name: Priory CI gate
+    if: always()
+    needs: [inventory, portability, benchmarks, site]
+    runs-on: ubuntu-24.04
+    permissions: {}
+    timeout-minutes: 2
+    steps:
+      - name: Require every prerequisite, including every target
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: jq -e 'length == 4 and all(.[]; . == "success")' <<< "$RESULTS"

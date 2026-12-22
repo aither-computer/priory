@@ -1,0 +1,105 @@
+# Priory · Research and specification ledger
+
+**S0 is open.** This is a first reading of all 54 checkouts, a static intake of Python sources and five bounded specifications. It is not a line-by-line semantic review, a translated Python library, an Anneal receipt or evidence of Rust parity. No repository is a dependency just because it is useful to read. No checkout needs to be deleted to follow the recommendations.
+
+[Plan and admission rules](../PLAN.md#3-from-research-to-a-contract) · [Single-crate feature design](../PLAN.md#8-product-architecture-to-test-not-assume) · [Aither investigations](../PLAN.md#10-integration-with-aither) · [Pinned revisions and decisions](repositories.tsv) · [Python source index](python.tsv)
+
+## What to keep close
+
+The best first reference is a pair that can disagree. Pair scikit-learn's batch scores with TorchMetrics' incremental reducers. Compare PyMC's model semantics with Pyro's explicit trace. Use NumPyro to detect accidental assumptions about a particular dynamic runtime. Compare Lightning's notion of an optimizer step with LitData's notion of a consumed sample. These differences define the boundaries of Priory more clearly than the directory structure of any one framework.
+
+| Review and checkout count | Keep in active rotation | What to adopt |
+| --- | --- | --- |
+| [Classical and Rust ML · 7](Pipeline.md) | scikit-learn, Linfa | Fresh fitted state per fold, training-only transforms, row-preserving out-of-fold predictions, estimator capability checks and borrowed views. |
+| [PyMC family · 21](Posterior.md) | PyMC, PyTensor, pymc-model-catalogue, nuts-rs, nutpie | Shape and support semantics, density/gradient failures, sampler boundaries, chain diagnostics and paired predictive draws. Use nutpie to study integration, not as a Python dependency. |
+| [Pyro family · 9](Effects.md) | Pyro, NumPyro | Separate traces for model and guide, named sites, condition/replay, plate-local scaling and explicit inference state. |
+| [Lightning family · 17](Training.md) | pytorch-lightning, torchmetrics, litData | Trainer versus module ownership, sufficient statistics, committed cursors, checkpoint cuts and resume semantics. Burn is the preferred optional execution engine, not a replacement for specifying those semantics. |
+
+The four linked reviews give the source files, tests, recommendations and exclusions **for every checkout**. Keep 12 active. **Extract** 18: capture the particular case and its provenance before archiving, not an entire framework. **Aither** 9: follow the platform investigation rather than port the package. **Drop** 15: no continuing Priory checkout justified after review. The primary disposition is exclusive, but a secondary use need not be: e.g. LitData is useful here and in Aither, while Litracer is only relevant to Aither's optional I/O investigation.
+
+### Drop list and reasons
+
+| Checkouts | Reason to drop from Priory's active set |
+| --- | --- |
+| `ml-benchmarks`, `pyro-models` | The former targets the old scikits API and can swallow failed timings; the latter contains generated Pyro 0.3 examples with changed priors. Neither is a reliable oracle. Use pinned upstream tests and independent math. |
+| `aeppl`, `symbolic-pymc` | Historical Aesara/Theano graph paths. Study current PyMC log-probability and PyTensor instead of carrying duplicate graph semantics. |
+| `pymc-agent-skills`, `pymc-elicito`, `numba-sparse` | Retired skill collection, a checkout with a hello-world test rather than a reference elicitation method, and a description without a usable implementation, respectively. |
+| `datasets`, `examples-data` | Data assets, not behavioral contracts. Use synthetic fixtures until a benchmark justifies dataset-level provenance and licensing work. |
+| `pyroed`, `pymc-prop` | Discrete experimental design and interacting particle objectives are different problems from the initial continuous inference contracts. Revisit with an explicit user case. |
+| `lightning-thunder`, `litperf`, `litracer`, `probot` | A PyTorch compiler, host timer, trace converter and repository bot do not belong in a Rust ML library. Use synchronized measurements and native review tools; Aither can assess trace interchange separately. |
+
+Age is evidence, not the rule. For example, the checkout of `brmp` dates to 2020 but contains a valuable prediction case involving an absent categorical level. The `pymc-hmm` impossible-emission case is also worth extracting. Conversely a recent commit does not make a specialty compiler part of Priory. Dates in the ledger are local pinned commit dates, not declarations that upstream is abandoned.
+
+## How to read the inventory
+
+[repositories.tsv](repositories.tsv) pins local checkout, GitHub owner/name, full commit, commit date, review document, recommendation, any Aither issue number and file counts. Locate an original at `https://github.com/<github>/blob/<commit>/<path>`. Pins identify the research inputs, not approved release baselines. The review paths use checkout-relative locations so moving or pruning local clones does not erase provenance.
+
+[python.tsv](python.tsv) is one row per tracked source or companion path, keyed by checkout basename and repository-relative path. Join on the basename of the checkout column in the repository ledger. The current basenames are unique. A reviewed symbol cited in a model covers **only its stated behavior**. `model_anchor` identifies 42 starting files for the five specifications; it is neither file coverage nor a completion flag. Blank means no direct anchor has been assigned. All rows still require S0 disposition, including files in a proposed Drop checkout.
+
+| Intake | Scope and caveats |
+| --- | --- |
+| 7,583 `.py` paths, 2,417,584 source lines | Static syntax pass, including tests, tools, generated clients, examples and the tracked SkyPilot `setup.py` symlink. 7,550 parsed directly on CPython 3.11; 25 required the 3.14 parser; 8 legacy `ml-benchmarks` files were parsed after in-memory Python 2 syntax translation. No repository module was imported or executed. |
+| 394 `.ipynb` files, 7,999 code cells | 7,429 cells parsed directly; another 563 parsed after IPython input transformation, which can represent magics as opaque calls. Seven incomplete exercise cells in five `dl-fundamentals` notebooks remain marked by zero-based cell index. Twelve notebooks have no code cells. No cell was run. |
+| 12 stubs and 4 disabled Python models | `.pyi` and `.py.skip` are tracked separately. Syntax does not make a disabled model an accepted reference. |
+| 117 companions | Cython `.pyx`, `.pxd`, `.pxi`, templates and embedded patch/diff files. These are indexed, not parsed as Python. Follow native calls and generated code when they affect a contract. |
+| 571 documents | Discovery pass for Python fences, MyST cells, reStructuredText directives and doctest prompts, including all 145 PyMC example `.myst.md` files. `doc_markers` gives one-based candidate lines, not runnable case counts. Untagged snippets, mixed-language text, generated code and dynamic imports require manual inspection. |
+
+`role` is a path-based reading hint, not a semantic classification. `lines` counts physical lines except notebooks, where it counts code cell source lines. Definition counts include nested classes and synchronous/asynchronous functions; they omit unparsed cells. `parsed`, `py314`, `legacy`, `ipython`, `incomplete:<indices>` and `no-code` describe the syntax pass. `companion` and `marked` describe discovery only. A syntax tree cannot tell us defaults chosen at runtime, decorator behavior, native kernels, or the intent of a test. Do not use file counts as a measure of compatibility.
+
+## First checkable contracts
+
+For the manual factory rehearsal, start with the [charter and packet format](Charter.md) and [CL-PIPELINE-001](CL-PIPELINE-001/README.md). The packet grades candidate observations independently of TLC. The inventory below describes bounded checks, not accepted compatibility claims.
+
+| Contract | Finite question | Negative control and expected detector |
+| --- | --- | --- |
+| [Pipeline](Pipeline.tla) · [config](Pipeline.cfg) | Do two interleaved fits isolate training statistics and scatter results back to the original rows even if test order reverses or a held-out feature changes? | Learn the scaler from all rows. `FitIsolation` must fail even if prediction error stays zero. |
+| [Posterior](Posterior.tla) · [config](Posterior.cfg) | Do two chains preserve raw iteration, warmup and retained draw identities, and does each pair of observations share one latent but consume separate residuals? | Broadcast the first residual to both rows. `JointPrediction` must fail on unequal supplied signs. |
+| [Effects](Effects.tla) · [config](Effects.cfg) | Does the conditioned model reuse its guide draw, reject invalid sites and apply the minibatch multiplier only to the likelihood? | Multiply the global prior by the plate weight. `EachLoss` or `PlateAverage` must fail. |
+| [Training](Training.tla) · [config](Training.cfg) | Are two optimizer steps, validation events and state identical across a full restart, with weights-only resume rejected? | Drop restored momentum. `Progress` must fail before the apparently successful second update. |
+| [Metrics](Metrics.tla) · [config](Metrics.cfg) | Do uneven shards yield the batch answer in either order, with a clean reset for the next epoch? | Retain counters on reset. `ExactCounts` must fail. |
+
+These are reference **models**, not a generic Python-to-TLA+ converter. `Posterior` checks safety only; the other configurations also check eventual completion or rejection under weak fairness of the next action. A finite integer or rational witness is not a floating-point law. Do not silently replace a distribution with the set of values it can take.
+
+### Cross-family contract: merged accuracy
+
+The `metrics` module belongs in the base crate. It must not require Torch, Burn, a dataframe, or a training loop.
+
+- **Reference.** In scikit-learn, `sklearn/metrics/_classification.py::accuracy_score` averages equality indicators for unweighted, single-label classification. For TorchMetrics, start at `src/torchmetrics/classification/accuracy.py::BinaryAccuracy.compute`, follow `classification/stat_scores.py::BinaryStatScores.update` and `functional/classification/stat_scores.py::_binary_stat_scores_update`, then `functional/classification/accuracy.py::_accuracy_reduce`. `src/torchmetrics/metric.py::Metric.reset` clears state. Read `tests/unittests/bases/test_metric.py::test_reset_compute` and `tests/unittests/classification/test_accuracy.py::TestBinaryAccuracy`.
+- **Mapping.** `Merge` adds confusion counts from a disjoint shard; `Compute` publishes `(tp + tn, total)` as an exact rational pair. `Reset` clears counts and the prior result. `ExactCounts` compares against individual row labels; `BatchEquivalent` independently counts matches. Enumerate all 16 binary prediction vectors against `[1,0,1,0]`, split `1+3`, then complement predictions in epoch two. For predictions `[1,1,0,1]`, global accuracy is `1/4`; an unweighted average of shard accuracies is `1/2`.
+- **Lean and Anneal obligation.** Prove componentwise sum is associative with a zero identity, preserves all four sufficient statistics for a disjoint union and gives the batch ratio for a nonempty labelled sample. Prove reset is a left boundary for every subsequent run. Verify checked integer additions and nonzero denominator in the future Rust path. The model assumes disjoint shard delivery, not exactly-once transport. Weighted, ignored, thresholded, multiclass, multilabel and empty inputs require separate decisions.
+
+### Performance evidence
+
+Formal verification and correctness have priority; cost is the next decision in **every** contract. Hold the named observables fixed before comparing work. The bounded examples are correctness witnesses, not throughput benchmarks.
+
+| Family | Work to measure separately | Comparison invalid if |
+| --- | --- | --- |
+| Pipeline | Fit each fold, transform held-out rows, predict, scatter and score; record copied bytes and scratch per row | Preprocessing sees held-out inputs, or output order, labels or error precedence change |
+| Posterior | Density and gradient, warmup, retained draws, joint prediction; effective samples/s and time to target MCSE | Draw identity, diagnostics, dependence or accuracy requirements change |
+| Effects | Trace construction, conditioning, replay, log probability and gradient per observation | Random sites, masks, plate weights, seeds or loss semantics differ |
+| Training | Batch loading, update, validation, checkpoint, restart and time to quality | Precision, optimizer state, cursor, validation or stopping rule differ |
+| Metrics | Update, merge, compute and reset; bytes of state and allocations per shard | Rows are dropped or duplicated, overflow wraps or reset leaks state |
+
+For each executable case fix inputs, dimensions, repetitions, feature set, target, backend and resource budget. Use [CodSpeed and native measurements](../PLAN.md#performance-is-conditional-on-quality) for different questions. Compare an unchanged workload against an accepted baseline. Record hashes and environment, not private data. A missing baseline, unsupported target or noisy run is not a pass. Publish only reviewed measurements, separate from proof status.
+
+For deployment, specify checked fixed-width fields and byte order, shape and buffer bounds, scratch requirements and failure before writes. Prove the refinement across byte order and address width; repeat on [allocated and allocation-free profiles](../PLAN.md#portable-inference-requirements). The CI fixture checks two representation cases, not the five models. Neither timings nor PR permissions are transitions in these scientific specifications.
+
+### Replaying the specifications
+
+Run `devenv shell` at the repository root to provision Java and `$TLA_JAR`. Alternatively, install Java and set `TLA_JAR` to the absolute path of `tla2tools.jar` from [TLA+ tools v1.8.0](https://github.com/tlaplus/tlaplus/releases/tag/v1.8.0), SHA-256 `b6cd3c359d6b9f5ee8af6699fb8e0e87606cbbff644954fbe79fd8f4b68da6f7`. From the repository root, copy the pair into a temporary directory. Substitute the model name for other cases. Require the expected invariant failure for a negative control, not merely a nonzero exit.
+
+```sh
+work=$(mktemp -d)
+cp specs/Pipeline.{tla,cfg} "$work/"
+(cd "$work" && timeout 60s java -Xmx512m -cp "$TLA_JAR" tlc2.TLC -workers 1 -config Pipeline.cfg Pipeline.tla)
+```
+
+For the Q1 negative control, in the **temporary** `Pipeline.tla` only, replace `Scale(Train(f))` in `FitScaler` with `Scale(Input)` and repeat the last command. Expect `FitIsolation` to fail on a learned scaler. Delete the disposable directory afterwards. Never weaken the invariant to accept a failed run.
+
+## Next semantic review, before writing Rust
+
+1. **Follow the reference surface.** For each pinned repository group the source rows by capability. Start with public signatures, then follow validation, state changes, randomness, shape handling, helper calls, native dispatch, tests and examples. Record branch conditions and where the caller can observe a difference. Review disabled and negative tests explicitly. Expand the source list when an implementation depends on generated or embedded code outside the intake patterns.
+2. **Resolve every group.** Record exact source revision and symbol ranges, behavior ID, model actions and properties or a reviewed exclusion with reason and owner. Mark aliases of the same contract, not multiple independent wins. A platform issue is a handoff, not evidence that no Priory semantics remain. A grouped exclusion must identify its member paths; an unexplained path blocks admission.
+3. **Close immediate gaps.** Classical: missing values, unknown categories, weights, rank deficiency and grouped/temporal split leakage. Probability: constrained support and Jacobians, invalid initial points, chain adaptation and diagnostic failures. Effects: nested plates, masking, local variables, shape mismatch and discrete marginalization. Training: actual data cursors, partial accumulation, skipped nonfinite updates, manual optimizers, RNG and callbacks. Metrics: class ordering, missing labels, weights and zero denominators.
+4. **Specify the refinement.** Give state and event maps, success and failure postconditions, representation bounds, explicit randomness and progress assumptions. Require an independent counterexample for each high-risk law. Define where exactness means discrete equality, a real-valued identity, an IEEE rounding bound, or equality of probability laws. Document intended differences rather than weakening an invariant until it passes.
+5. **Review S0.** No unexplained source paths, no accidental promises about an external backend, no unreviewed numerical assumptions. Follow [the formal chain in the plan](../PLAN.md#5-how-to-tell-whether-the-answer-is-right). Actual Anneal/Lean verification of Rust requires a later implementation; model checking alone cannot provide it.

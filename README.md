@@ -1,1 +1,72 @@
-# priory
+# Priory
+
+Machine learning in Rust, in the specification phase. Visit [priory.land](https://priory.land/) for [documentation](https://priory.land/docs/), [worked examples](https://priory.land/examples/) and the [blog](https://priory.land/blog/).
+
+[Project plan](PLAN.md) · [Specification ledger](specs/README.md)
+
+## Manual factory review
+
+Read the [charter](specs/Charter.md) and [first capability packet](specs/CL-PIPELINE-001/README.md). Grade the reports **before** reading the review. This step needs no software, research checkouts or network.
+
+For model checking and site work, run `devenv shell` from this directory. `devenv.lock` pins the environment inputs; the shell provides Java, the hash-pinned TLA+ tools in `$TLA_JAR`, Node, Git, coreutils and the existing Rust toolchain. The first provision needs network access. `devenv tasks run priory:test` checks the environment and host fixture, not the specifications. Follow the [separate TLC replay](specs/README.md#replaying-the-specifications). Neither an upstream Python environment nor Cloudflare credentials are needed for review.
+
+## Rust portability CI
+
+Every pull request gets one [GitHub Actions job per target](.github/workflows/ci.yml). Edit [the shared target list](ci/targets.json) once for devenv, CI and the website. The base must support allocation-free `no_std` inference; [the requirements](PLAN.md#portable-inference-requirements) distinguish portable model data from a training checkpoint.
+
+There is no product crate yet. Each job compiles [a freestanding test fixture](ci/portability.rs) to a target object and uses Miri to run the same checks with that target's Rust data layout: a wide row ID, a signed floating-point value and a shape that overflows a 32-bit address space. The native host also runs the compiled tests. Miri checks Rust execution, not SDK linking, hardware or formal proofs. Jobs use LLVM for cross-compilation; the default development shell keeps Cranelift.
+
+```sh
+# One target, using the same reduced toolchain profile as Actions
+target=s390x-unknown-linux-gnu
+devenv --profile "$target" shell -- bash ci/target.sh "$target"
+
+# Every target, provisioning the full toolchain once
+devenv shell
+for target in $(node -p 'require("./ci/targets.json").join(" ")'); do
+  bash ci/target.sh "$target" || break
+done
+```
+
+Once the root `Cargo.toml` exists, the jobs also build the library without default features, type-check hosted Rust tests and run `cargo test` on the native host. Cross-target product execution requires separate runners. PRs run read-only checks, never deployment.
+
+## Performance
+
+Correctness and formal verification first, performance immediately after. Every review identifies costs, matched work and quality or explains why there is no performance impact. [CodSpeed’s Rust integration](https://codspeed.io/docs/benchmarks/rust) runs CPU simulation on PRs and `main`. A default-branch run establishes the comparison baseline. The isolated `ci/` manifest is a nonpublishable test harness, not the Priory crate. Divan is a dev dependency only.
+
+```sh
+devenv --profile benchmarks shell
+cd ci
+cargo test --locked --lib
+cargo codspeed build
+cargo codspeed run
+cargo bench --locked --bench portability
+```
+
+Outside the CodSpeed runner `cargo codspeed run` checks discovery and execution, not performance. The last command measures local wall time. Keep these distinct when updating the [public results](https://priory.land/benchmarks/). Include the source digests, build, hardware, sample count, spread and limits; retain the original output. Never report fixture results as model benchmarks.
+
+## CI trust boundary
+
+Review the complete diff before approving **each** outside run. PR code, including the environment and benchmarks, runs on disposable hosted VMs. Use `pull_request`, never a privileged trigger that runs PR code. No repository or organization secrets, token forwarding to Nix, OIDC, deployment, reusable PR artifacts or writable checkout credentials. CodSpeed receives public benchmark profiles without a secret. Keep production credentials outside GitHub Actions. Review changes to the action allowlist and its pinned transitive dependencies before upgrading.
+
+Protect the default branch and `master` with PRs, resolved conversations, no force pushes or deletion, and the up-to-date `Priory CI gate` from GitHub Actions. The gate requires inventory, all target jobs, benchmarks and the site. Review the checks themselves: a PR can change the workflow. While there is only one maintainer with write access, only the independent review rule allows an administrator exception through a PR. It does not bypass the gate. Never publish output from an untrusted run.
+
+## Keeping the site current
+
+Update the public site in the same change as the behavior it describes. Keep planned, model-checked and released features distinct. Add each new TLA+ model and config alongside a worked case in `site/content.mjs`. The build publishes the actual spec files. Update the documentation in `site/build.mjs` when the design or API changes; put dated posts in `site/content.mjs`, newest first, for milestones and releases.
+
+From the repository root, build with Node 22 or newer. No package install is needed. The build checks links and fails on a mismatch between models and examples.
+
+```sh
+node site/build.mjs
+python3 -m http.server 8951 --bind 127.0.0.1 --directory site/dist
+```
+
+Check the pages on wide and narrow screens. For accepted public updates, publish **only** the checked static output with the authenticated Cloudflare CLI (`cf` 1.1.0):
+
+```sh
+cd site
+node build.mjs && cf deploy ./dist
+```
+
+Verify `https://priory.land/`, the changed URLs and a missing URL (HTTP 404). Do not publish the repository root, `research/`, credentials or drafts. CI checks the build; publishing uses the local Cloudflare session, not a credential in GitHub.
