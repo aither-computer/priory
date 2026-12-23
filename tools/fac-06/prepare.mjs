@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const here = fileURLToPath(new URL('.', import.meta.url));
 const pins = {
   'artifacts.tsv': 'a346aceeb6105a953244aaa1890f13b4650eacf3e1a61748b4cdc56f71aa152d',
-  'native.tsv': '1cb81bb52c27585ff09395d894e2b4761719a1bfb7abe55494cd2ecf6bb618f2',
+  'native.tsv': '88740f4da23f200b630c542804e6a073a0ef41818eca0dcec9c5d16e21562c45',
   'bundled.tsv': '5f141d4af72cb994c5e96d966588b8a7f703891f2d450e294c3a55f6ae7e1c1d',
 };
 
@@ -27,14 +27,21 @@ const GiB = 1024 ** 3;
 const caDigest = '81ffe9877138a9e9bee56e067479a5abd59c65cdbb310d830b13108e1afe4e33';
 const elapsed = start => Math.round(performance.now() - start);
 
-function run(command, args, input, fds = [], timeout = 120000) {
+function run(command, args, input, { fds = [], timeout = 120000, phase } = {}) {
+  const stdio = ['pipe', 'pipe', 'pipe', ...fds];
+  if (phase) {
+    // Append after the snapshot descriptors. Keep PIDs and namespace IDs private.
+    args.unshift('--json-status-fd', String(stdio.length));
+    stdio.push('pipe');
+  }
   const child = spawnSync(command, args, {
-    encoding: 'utf8', input, stdio: ['pipe', 'pipe', 'pipe', ...fds],
-    maxBuffer: 1 << 20, timeout, killSignal: 'SIGKILL',
+    encoding: 'utf8', input, stdio, maxBuffer: 1 << 20, timeout, killSignal: 'SIGKILL',
   });
   if (child.error) throw child.error;
   if (child.status !== 0) {
-    throw Error(`${basename(command)} exited ${child.signal ?? child.status}: ${child.stderr.trim()}`);
+    const exit = phase && child.output.at(-1).match(/"exit-code"\s*:\s*(\d+)/)?.[1];
+    const detail = phase ? ` (${phase}, guest exit ${exit ?? 'unreported'})` : '';
+    throw Error(`${basename(command)} exited ${child.signal ?? child.status}${detail}: ${child.stderr.trim()}`);
   }
   return child.stdout;
 }
@@ -50,7 +57,10 @@ function verifyRuntime() {
   }
   // path-info alone checks the store database, not the bytes on disk.
   run('nix', ['--offline', 'store', 'verify', '-r', python, uv]);
-  return { python: `${python}/bin/python3`, uv: `${uv}/bin/uv`, paths: Object.keys(paths) };
+  return {
+    python: `${python}/bin/python3`, uv: `${uv}/bin/uv`, paths: Object.keys(paths),
+    pythonPaths: native.filter(row => row.scope === 'runtime').map(row => row.path),
+  };
 }
 
 // Direct children stay in the setup cgroup. A nested systemd-run would
@@ -68,16 +78,17 @@ function sandbox(network, paths, mounts, command, input, fds = []) {
     '--size', String(GiB), '--tmpfs', '/tmp', '--chdir', '/tmp', '--setenv', 'HOME', '/tmp',
     '--ro-bind', ca, '/ca.pem', ...paths.flatMap(path => ['--ro-bind', path, path]),
     ...mounts, '--remount-ro', '/', '--', ...command,
-  ], JSON.stringify(input), fds, network ? 900000 : 120000));
+  ], JSON.stringify(input), {
+    fds, timeout: network ? 900000 : 120000,
+    phase: network ? `acquire ${input.packet}` : `verify ${input.root}`,
+  }));
 }
 
-function acquire(directory, files, remaining) {
-  const node = realpathSync(process.execPath);
-  const paths = run('nix-store', ['-qR', node]).trim().split('\n');
+function acquire(runtime, packet, directory, files, remaining) {
   mkdirSync(directory, { mode: 0o700 });
-  return sandbox(true, paths, [
-    '--ro-bind', join(here, 'download.mjs'), '/download.mjs', '--bind', directory, '/out',
-  ], [node, '/download.mjs'], { files, remaining });
+  return sandbox(true, runtime.pythonPaths, [
+    '--ro-bind', join(here, 'download.py'), '/download.py', '--bind', directory, '/out',
+  ], [runtime.python, '-I', '-S', '-B', '/download.py'], { packet, files, remaining });
 }
 
 async function verify(directory, files, runtime) {
@@ -151,7 +162,7 @@ async function setup(mode, packet, directory) {
     const bytes = files.reduce((sum, f) => sum + Number(f.bytes), 0);
     const remaining = 4 * GiB - transferBytes;
     if (bytes > remaining) throw Error('transfer limit');
-    const download = mode === 'fetch' ? acquire(dest, files, remaining) : null;
+    const download = mode === 'fetch' ? acquire(runtime, id, dest, files, remaining) : null;
     if (download) {
       if (!Number.isSafeInteger(download.tcpBytes) || download.tcpBytes < bytes || download.tcpBytes > remaining) {
         throw Error('invalid acquisition accounting');
@@ -190,7 +201,7 @@ if (process.env.FAC06_SERVICE === '1') {
       'PATH=/nix/var/nix/profiles/default/bin:/usr/bin', 'NIX_CONFIG=experimental-features = nix-command',
       `SSL_CERT_FILE=${realpathSync(process.env.SSL_CERT_FILE)}`,
       realpathSync(process.execPath), import.meta.filename, mode, packet, directory,
-    ], '', [], 1210000);
+    ], '', { timeout: 1210000 });
     console.log(JSON.stringify({ ...JSON.parse(result), wallMs: elapsed(start), receiptBytes: Buffer.byteLength(result) }));
   } finally {
     rmSync(home, { recursive: true, force: true });
