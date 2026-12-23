@@ -86,7 +86,7 @@ Replay the [bounded checks](#replaying-the-specifications) separately, following
 
 The original Q1 could miss independently corrupted batch values and rank-based scoring. The original Q4 included repeated validation, not a repeated update. Keep both addenda alongside the original reports. See the [bounded replay receipt](https://github.com/aither-computer/priory/pull/1#issuecomment-7964235320) for the original models. The records demonstrate discrimination of submitted observations, not that a program reports its real execution. Neither the public cases nor the second AI readings enforce grader isolation.
 
-Recommendation: accept only the hand-grading procedure for these cases. Record acceptance, requested revisions or rejection against the precise packet set in [#14](https://github.com/aither-computer/priory/issues/14). [A tool assignment](../PLAN.md#7-qualifying-the-factory) is a separate decision after F1. The [S0 source review](Coverage.md) remains open.
+The maintainer [accepted F1](https://github.com/aither-computer/priory/issues/14#issuecomment-7979159496) for these six paper decks only. [FAC-05 remains on hold](https://github.com/aither-computer/priory/issues/7#issuecomment-7980065063). The [separate FAC-06 commission](https://github.com/aither-computer/priory/issues/8#issuecomment-7980556739) starts with the [reference preflight](../tools/fac-06/README.md). No upstream runs or F3 admission are claimed. The [S0 source review](Coverage.md) remains open.
 
 ## First checkable contracts
 
