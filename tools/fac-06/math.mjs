@@ -119,21 +119,27 @@ function gaussian() {
   };
 }
 
-function trace(conflict) {
+export function trace(conflict, tape = [[1, -1], [-1, -1], [1, 1], [-1, 1]]) {
   const mu3 = [[1, 1, 5], [1, 5, 1]];
-  const tape = [[1, -1], [-1, -1], [1, 1], [-1, 1]];
   const callbacks = [];
   const draws = [];
   const pairs = [];
   const y3 = [];
   for (const [chain, values] of mu3.entries()) {
-    for (const [raw, value] of values.entries()) {
+    for (const raw of values.keys()) {
       callbacks.push([chain, raw, raw === 0]);
       if (raw === 0) continue;
       draws.push([chain, raw - 1, raw]);
-      if (conflict) continue;
+    }
+  }
+  const events = ['publish', 'request'];
+  if (conflict) {
+    events.push('reject');
+  } else {
+    for (const [chain, , raw] of draws) {
       const residuals = tape[pairs.length];
-      const triple = residuals.map(e => value + 3 * e);
+      const triple = residuals.map(e => mu3[chain][raw] + 3 * e);
+      events.push('predict');
       y3.push(triple);
       pairs.push(triple.map((v, j) => ({ source: [chain, raw], residual: residuals[j], y: v / 3 })));
     }
@@ -143,7 +149,7 @@ function trace(conflict) {
     input: { observations, mu3, tape, freeze: ['mu'], sample: conflict ? ['mu'] : [] },
     exact: { y3 }, expected: {
       callbacks, warmup: mu3.map(([v]) => [v / 3]), retained: mu3.map(values => values.slice(1).map(v => v / 3)),
-      draws, error: conflict ? 'ValueError' : null, consumed: conflict ? 0 : tape.length, pairs,
+      draws, events, error: conflict ? 'ValueError' : null, consumed: pairs.length, pairs,
     },
   };
 }
@@ -237,7 +243,7 @@ function training(path, letters) {
 
 const scenarios = [
   ...pipelines(), gaussian(), trace(false), trace(true),
-  replay(0, 'ACDFL'), replay(1, 'BEGM'), invalidReplay('DuplicateGuide', 'H'),
+  replay(0, 'ACDFGL'), replay(1, 'BEM'), invalidReplay('DuplicateGuide', 'H'),
   invalidReplay('DuplicateModel', 'I'), invalidReplay('EventMismatch', 'JK'),
   training('continuous', 'DH'), training('full', 'ACEGIKL'), training('weights', 'BFJ'),
 ];
@@ -288,6 +294,22 @@ export function compare(scenario, actual) {
     diff.expected = structuredClone(diff.expected);
   }
   return diff;
+}
+
+// Agreement with a target is not transitive under a finite tolerance.
+export function compareReplays(scenario, first, second) {
+  return compare(scenario, first) ?? compare(scenario, second)
+    ?? difference(first, second, `${scenario}.replay`);
+}
+
+export function compareRestore(continuous, full) {
+  const invalid = compare('Q4/continuous', continuous) ?? compare('Q4/full', full);
+  if (invalid) return invalid;
+  for (const field of ['prefix', 'suffix', 'final']) {
+    const diff = difference(continuous[field], full[field], `Q4/restore.${field}`, field);
+    if (diff) return diff;
+  }
+  return null;
 }
 
 if (import.meta.filename === process.argv[1]) console.log(JSON.stringify({ bounds, scenarios }, null, 2));

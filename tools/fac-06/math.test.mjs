@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compare, matrix } from './math.mjs';
+import { compare, compareReplays, compareRestore, matrix, trace } from './math.mjs';
 
 const { scenarios } = matrix();
 const row = name => scenarios.find(s => s.scenario === name);
@@ -108,6 +108,38 @@ test('Q2 equal latents cannot hide warmup, a substituted source or a reused resi
   }
 });
 
+test('Q2 publication must precede the conflicting request and rejection', () => {
+  for (const events of [['request', 'reject', 'publish'], ['publish', 'reject', 'request']]) {
+    const sample = { ...row('Q2/conflict').expected, events };
+    assert.equal(compare('Q2/conflict', sample)?.path, `Q2/conflict.events[${events[0] === 'publish' ? 1 : 0}]`);
+  }
+  assert.equal(compare('Q2/conflict', {
+    ...row('Q2/conflict').expected, events: ['publish', 'request', 'reject'],
+  }), null);
+});
+
+test('Q2 flipping one second innovation changes only its row by the exact signed delta', () => {
+  const { input, exact, expected } = row('Q2/ordinary');
+  for (const [i, [, sign]] of input.tape.entries()) {
+    const tape = structuredClone(input.tape);
+    tape[i][1] = -sign;
+    const changed = trace(false, tape);
+    const y3 = structuredClone(exact.y3);
+    y3[i][1] -= 6 * sign;
+    assert.deepEqual(changed.exact.y3, y3);
+    const pairs = structuredClone(expected.pairs);
+    pairs[i][1].residual = -sign;
+    pairs[i][1].y = y3[i][1] / 3;
+    assert.deepEqual(changed.expected.pairs, pairs);
+  }
+});
+
+test('Q3 case G changes the reported derivative, not trace U’s scale', () => {
+  const g = scenarios.find(s => s.cases.some(([p, , id]) => p === 'VI-REPLAY-001' && id === 'G'));
+  assert.equal(g.input.k, 0);
+  assert.equal(g.expected.guides[0].models[0].ds, 12);
+});
+
 test('Q3 exchanging singleton scores keeps their average but changes the first particle', () => {
   reject('Q3/k0', a => {
     const [, first, second] = a.guides[0].models;
@@ -160,6 +192,22 @@ test('Q4 first restore, event multiplicity and terminal history are independent'
   assert.deepEqual(full.final, continuous.final);
   assert.deepEqual(full.final, { step: 2, weight: 0.42, velocity: -2.2, history: [0.18, 0.0128] });
   reject('Q4/weights', a => { a.atRejection = a.fresh; }, 'atRejection.step');
+});
+
+test('two individually acceptable runs can disagree with each other', () => {
+  const first = structuredClone(row('Q4/continuous').expected);
+  const second = structuredClone(first);
+  const full = structuredClone(row('Q4/full').expected);
+  first.suffix[1].weight -= 2e-15;
+  assert.equal(compareReplays('Q4/continuous', first, second), null);
+  assert.equal(compareRestore(first, full), null);
+  second.suffix[1].weight += 2e-15;
+  full.suffix[1].weight += 2e-15;
+  assert.equal(compare('Q4/continuous', second), null);
+  assert.equal(compare('Q4/full', full), null);
+  assert.equal(compareReplays('Q4/continuous', first, second)?.path, 'Q4/continuous.replay.suffix[1].weight');
+  assert.equal(compareRestore(first, full)?.path, 'Q4/restore.suffix[1].weight');
+  assert.equal(compareReplays('Q2/conflict', {}, {})?.reason, 'missing');
 });
 
 test('finite bounds admit rounding, never nonfinite values, changed counts or missing evidence', () => {

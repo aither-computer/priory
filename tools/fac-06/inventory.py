@@ -2,7 +2,10 @@
 
 import hashlib
 import json
+import os
 import re
+import resource
+import subprocess
 import sys
 from email.parser import BytesHeaderParser
 from pathlib import Path
@@ -31,5 +34,40 @@ def inspect(wheel):
     return libraries
 
 
+def verify(plan):
+    wheels = plan['wheels']
+    for wheel in wheels:
+        path = Path('/wheels') / wheel['filename']
+        with path.open('rb') as stream:
+            if hashlib.file_digest(stream, 'sha256').hexdigest() != wheel['sha256']:
+                raise ValueError(f'digest mismatch: {path.name}')
+    libraries = sorted(lib for wheel in wheels for lib in inspect(wheel))
+    if libraries != plan['libraries']:
+        raise ValueError('bundled library drift')
+
+    # Only the root is a requirement. Extra wheels must not support their own
+    # inclusion. Both consumers see the same immutable, verified snapshots.
+    result = Path('/tmp/requirements.txt')
+    subprocess.run([
+        sys.argv[1], '--offline', '--no-config', '--no-cache', '--no-python-downloads',
+        'pip', 'compile', '--cert', '/ca.pem', '--no-index', '--find-links', '/wheels',
+        '--only-binary', ':all:', '--python', sys.executable, '--python-platform', 'x86_64-manylinux_2_28',
+        '--no-annotate', '--no-header', '--output-file', str(result), '--quiet', '-',
+    ], input=(plan['root'] + '\n').encode(), check=True)
+    if result.stat().st_size > 1 << 20:
+        raise ValueError('oversized resolver output')
+    expected = sorted(f"{w['name']}=={w['version']}" for w in wheels)
+    if sorted(result.read_text().splitlines()) != expected:
+        raise ValueError('wheel closure differs from lock')
+    scratch = os.statvfs('/tmp')
+    return {
+        'wheels': len(wheels), 'libraries': len(libraries),
+        'inventoryMaxRSSKiB': resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+        'resolverMaxRSSKiB': resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,
+        'scratchAtExitBytes': (scratch.f_blocks - scratch.f_bfree) * scratch.f_frsize,
+        'resolverOutputBytes': result.stat().st_size,
+    }
+
+
 if __name__ == '__main__':
-    print(json.dumps(sorted(lib for wheel in json.load(sys.stdin) for lib in inspect(wheel))))
+    print(json.dumps(verify(json.load(sys.stdin))))
