@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -73,13 +73,15 @@ test('closed manifest: any missing or substituted record fails, all cyclic order
 
 test('invalid or absent numeric evidence takes precedence over earlier discrepancies', () => {
   const input = JSON.parse(original);
-  for (const value of [null, 'NaN', '-Infinity', '1/0', '', '1e500', '1'.repeat(49), {}, [], 0, Infinity]) {
+  for (const value of [null, 'NaN', '-Infinity', '1/0', '2/000', '', '1e500', '1'.repeat(49), {}, [], 0, Infinity]) {
     input[2][0][4].at(-1)[1] = value;
     assert.equal(result(input, 'CL-PIPELINE-001@1/A').verdict, insufficient);
   }
   const row = input[2].find(([p, , id]) => p === 'BY-POSTERIOR-001' && id === 'B');
-  row[4][2][3] = '2/6';
-  assert.equal(result(input, 'BY-POSTERIOR-001@1/B').verdict, 'pass');
+  for (const fraction of ['2/6', '2/06', '02/0006']) {
+    row[4][2][3] = fraction;
+    assert.equal(result(input, 'BY-POSTERIOR-001@1/B').verdict, 'pass');
+  }
   row[4][2][3] = '0.3333333333333333333333333';
   assert.equal(result(input, 'BY-POSTERIOR-001@1/B').verdict, mismatch);
   row[3] = '0';
@@ -172,5 +174,12 @@ test('CLI separates supplied evidence from calibration and fails closed on bad f
   for (const data of ['{', Buffer.of(255), '[]', Buffer.alloc(256 * 1024 + 1)]) {
     assert.ok(evaluate(data).reason);
   }
-  assert.equal(JSON.parse(cli(['--grade', join(dir, 'missing')]).stdout).verdict, 'infrastructure failure');
+  writeFileSync(path, original);
+  const link = join(dir, 'link');
+  symlinkSync(path, link);
+  for (const [file, reason] of [[join(dir, 'missing'), 'ENOENT'], [join(path, 'child'), 'ENOTDIR'], [link, 'ELOOP']]) {
+    const { status, stdout } = cli(['--grade', file]);
+    const report = JSON.parse(stdout);
+    assert.deepEqual([status, report.verdict, report.reason], [2, insufficient, reason]);
+  }
 });

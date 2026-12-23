@@ -9,7 +9,7 @@ const failure = (reason, detail = {}) => ({ verdict: missing, reason, ...detail 
 // Avoid binary rounding, including for a tiny discrepancy at a large magnitude.
 function fraction(text) {
   if (typeof text !== 'string' || text.length > 48) return;
-  if (/^-?\d+\/[1-9]\d*$/.test(text)) return text.split('/').map(BigInt);
+  if (/^-?\d+\/0*[1-9]\d*$/.test(text)) return text.split('/').map(BigInt);
   if (!/^-?(?:\d+|\d*\.\d+)$/.test(text)) return;
   const [whole, decimals = ''] = text.split('.');
   return [BigInt(whole + decimals), 10n ** BigInt(decimals.length)];

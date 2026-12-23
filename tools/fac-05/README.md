@@ -16,11 +16,18 @@ Inside that same prepared shell:
 
 ```sh
 node tools/fac-05/test.mjs
-node tools/fac-05/replay.mjs --emit > /tmp/priory-evidence.json
-node tools/fac-05/replay.mjs --grade /tmp/priory-evidence.json
+(
+  set -eu
+  work=$(mktemp -d)
+  trap 'rm -rf -- "$work"' EXIT
+  node tools/fac-05/replay.mjs --emit > "$work/evidence.json"
+  node tools/fac-05/replay.mjs --grade "$work/evidence.json"
+)
 ```
 
 `--emit` writes the public input, not a verdict. `--grade FILE` grades a supplied complete bundle **without opening grading records**. It returns 0 only for 63 passes, 1 for a nonpassing bundle (including the emitted example), 2 for a command, file, decoding or reference failure. Treat an absent or invalid receipt, signal or timeout as a failed invocation even if a wrapper returns success. Run one worker, outside any candidate tree, with an external 60-second and 512 MiB limit per invocation. Pass only a staged regular file in an isolated directory. Do not give a privileged process a candidate-controlled path.
+
+A missing supplied file, non-directory path component or symlink at the final component means `insufficient evidence`. A missing tool-owned input, permission failure or I/O outage means `infrastructure failure`. Stage in a private directory as above: the no-follow check covers the last component, not the parent path.
 
 ## Version 1
 
@@ -33,7 +40,7 @@ field  = [name, value, ...]
 ```
 
 - Use strings for every scalar, including revisions. The accepted commit is the full immutable revision in [contracts.mjs](contracts.mjs). The first three record fields identify an assigned case and its fixed inputs; the fourth is the revision actually observed. `"0"` cannot satisfy `"1"`. Reject stale bundles, unexpected IDs, duplicates, substitutions and omissions before scoring; record order is immaterial. Field order **is** material. `null` denotes an absent observation, never zero. The grade first checks completeness, then the first differing observation in contract order.
-- Numeric values are exact signed decimal or integer strings (leading decimal point allowed) or fractions with a positive integer denominator. No scientific notation, non-finite values, tolerances or binary rounding. Compare by BigInt cross multiplication. Input files are limited to 256 KiB, identities to 32 characters, scalar observations to 48 characters and fields to 16 payload entries. Only the fixed six decks and case layouts are supported. A repeated event is not a duplicate case.
+- Numeric values are exact signed decimal or integer strings (leading decimal point allowed) or fractions with a positive integer denominator (leading zeros are allowed, so `2/06` equals `1/3`). No scientific notation, non-finite values, tolerances or binary rounding. Compare by BigInt cross multiplication. Input files are limited to 256 KiB, identities to 32 characters, scalar observations to 48 characters and fields to 16 payload entries. Only the fixed six decks and case layouts are supported. A repeated event is not a duplicate case.
 - `priory.fac05.result/1` contains the aggregate `verdict` and either a structural `reason` or `counts` and manifest-ordered `results`. Each result names `packet@revision/letter`; discrepancies identify the field and zero-based payload index (event and component for nested traces), with exact expected and actual values on mismatch. A null side on a length mismatch denotes the end of a reported sequence. Missing evidence takes precedence over behavioral mismatch in the bundle summary. Use the individual results for diagnosis.
 - `provenance` binds the F1 revision, runtime, platform, architecture and SHA-256 of the exact input bytes, evaluator sources and pinned contracts/reports/model pairs. Calibration also binds the locked reviews. Each multi-file digest hashes sorted `sha256sum` lines (`hex`, two spaces, relative path, LF) rooted at this directory or `specs/`. Changed references stop the replay; there is no learn/update-key mode. Record the candidate Git revision and invocation externally. `cost` reports elapsed milliseconds after module loading through grading (before output) and process peak RSS in KiB, not ML performance. Keep measurements separate from verdicts.
 

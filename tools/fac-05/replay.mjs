@@ -24,7 +24,17 @@ class Refusal extends Error {
 }
 
 function read(path, verdict) {
-  const fd = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW);
+  let fd;
+  try {
+    fd = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW);
+  } catch (error) {
+    // No admissible submission. Do not reclassify a missing protected input
+    // or an operational failure (permissions, I/O, descriptor exhaustion).
+    if (verdict === 'insufficient evidence' && ['ENOENT', 'ENOTDIR', 'ELOOP'].includes(error.code)) {
+      throw new Refusal(verdict, error.code);
+    }
+    throw error;
+  }
   try {
     const info = fstatSync(fd);
     if (!info.isFile() || info.size > maxBytes) throw new Refusal(verdict, 'expected bounded regular file');
