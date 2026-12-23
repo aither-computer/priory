@@ -37,11 +37,12 @@ function run(command, args, input, { fds = [], timeout = 120000, phase } = {}) {
   const child = spawnSync(command, args, {
     encoding: 'utf8', input, stdio, maxBuffer: 1 << 20, timeout, killSignal: 'SIGKILL',
   });
-  if (child.error) throw child.error;
-  if (child.status !== 0) {
-    const exit = phase && child.output.at(-1).match(/"exit-code"\s*:\s*(\d+)/)?.[1];
+  if (child.error || child.status !== 0) {
+    const exit = phase && child.output?.at(-1)?.match(/"exit-code"\s*:\s*(\d+)/)?.[1];
     const detail = phase ? ` (${phase}, guest exit ${exit ?? 'unreported'})` : '';
-    throw Error(`${basename(command)} exited ${child.signal ?? child.status}${detail}: ${child.stderr.trim()}`);
+    const failure = child.error ?? Error(`${basename(command)} exited ${child.signal ?? child.status}`);
+    failure.message += `${detail}: ${child.stderr?.trim() ?? ''}`;
+    throw failure;
   }
   return child.stdout;
 }
