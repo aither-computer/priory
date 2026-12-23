@@ -52,8 +52,13 @@ function sandbox(network, paths, mounts, command, input) {
 function acquire(directory, files) {
   const node = realpathSync(process.execPath);
   const paths = run('nix-store', ['-qR', node]).trim().split('\n');
+  const ca = realpathSync(process.env.SSL_CERT_FILE);
+  if (!/^\/nix\/store\/[a-z0-9]{32}-nss-cacert-[\d.]+\/etc\/ssl\/certs\/ca-bundle\.crt$/.test(ca)) {
+    throw Error('expected the site profile’s Nix CA bundle');
+  }
   mkdirSync(directory, { mode: 0o700 });
-  sandbox(true, paths, ['--ro-bind', join(here, 'download.mjs'), '/download.mjs', '--bind', directory, '/out'],
+  sandbox(true, paths, ['--ro-bind', ca, '/ca.pem',
+    '--ro-bind', join(here, 'download.mjs'), '/download.mjs', '--bind', directory, '/out'],
     [node, '/download.mjs'], JSON.stringify(files));
 }
 

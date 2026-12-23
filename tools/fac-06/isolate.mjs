@@ -14,10 +14,15 @@ function probe(runtime) {
   assert.equal(os.availableParallelism(), 1);
   assert.notEqual(process.getuid(), 0);
   assert.equal(process.cwd(), '/work');
+  const stdin = fs.fstatSync(0);
+  assert.ok(stdin.isCharacterDevice());
+  assert.equal(stdin.rdev, 0x103); // Linux /dev/null, major 1 minor 3.
+  const stdinBytes = fs.readSync(0, Buffer.alloc(1));
+  assert.equal(stdinBytes, 0);
   assert.deepEqual({ ...process.env }, {
     PWD: '/work', TMPDIR: '/work', OMP_NUM_THREADS: '1', UV_THREADPOOL_SIZE: '1',
   });
-  for (const path of ['/home', '/root', '/run', '/proc', '/sys', '/etc', '/tmp']) {
+  for (const path of ['/home', '/root', '/run', '/proc', '/sys', '/etc', '/tmp', '/dev/null']) {
     assert.throws(() => fs.lstatSync(path), { code: 'ENOENT' });
   }
   fs.accessSync(runtime, fs.constants.R_OK | fs.constants.X_OK);
@@ -35,7 +40,7 @@ function probe(runtime) {
   server.once('error', ({ code }) => {
     assert.equal(code, 'EPERM');
     fs.writeSync(1, JSON.stringify({
-      socket: code, scratchLimit: bsize * blocks, scratchUsed: bsize * (blocks - bfree),
+      stdinBytes, socket: code, scratchLimit: bsize * blocks, scratchUsed: bsize * (blocks - bfree),
       guestMaxRSSKiB: process.resourceUsage().maxRSS,
     }));
   });
@@ -88,28 +93,31 @@ function monitor(closure, probe, filter) {
     '--unshare-net', '--unshare-uts', '--unshare-cgroup', '--hostname', 'fac06',
     '--die-with-parent', '--new-session', '--cap-drop', 'ALL', '--clearenv',
     ...closure.flatMap(path => ['--ro-bind', path, path]),
-    '--ro-bind', '/dev/null', '/dev/null', '--size', '65536', '--tmpfs', '/work',
+    '--size', '65536', '--tmpfs', '/work',
     '--remount-ro', '/', '--chdir', '/work', '--setenv', 'PWD', '/work',
     '--setenv', 'TMPDIR', '/work', '--setenv', 'OMP_NUM_THREADS', '1',
-    '--setenv', 'UV_THREADPOOL_SIZE', '1', '--seccomp', '0', '--',
+    '--setenv', 'UV_THREADPOOL_SIZE', '1', '--seccomp', '3', '--',
     process.execPath, '--v8-pool-size=1', '--input-type=commonjs', '--eval',
   ];
-  const limits = { cwd: '/', env: {}, input: filter(), maxBuffer: 4096, killSignal: 'SIGKILL' };
-  const result = spawnSync('/usr/sbin/bwrap', [
-    ...options, `(${probe})(${JSON.stringify(process.execPath)})`,
-  ], limits);
+  // spawnSync supplies bytes on fd 0. Move that pipe to fd 3 before
+  // bubblewrap consumes it; Node must inherit a valid, inert fd 0.
+  const maxBuffer = 4096;
+  function guest(script) {
+    return spawnSync('/bin/sh', [
+      '-c', 'exec /usr/sbin/bwrap "$@" 3<&0 </dev/null', 'fac06', ...options, script,
+    ], { cwd: '/', env: {}, input: filter(), maxBuffer, killSignal: 'SIGKILL' });
+  }
+  const result = guest(`(${probe})(${JSON.stringify(process.execPath)})`);
   if (result.error) throw result.error;
   assert.equal(result.stderr.length, 0, result.stderr.toString());
   assert.equal(result.status, 0, `guest failed: ${result.signal ?? result.status}`);
   const observation = JSON.parse(result.stdout);
 
   // A separate, finite overflow witness, not a retry. No other failure qualifies.
-  const excess = spawnSync('/usr/sbin/bwrap', [
-    ...options, "require('node:fs').writeSync(1, Buffer.alloc(8192, 65))",
-  ], limits);
+  const excess = guest("require('node:fs').writeSync(1, Buffer.alloc(8192, 65))");
   assert.equal(excess.error?.code, 'ENOBUFS');
   assert.equal(excess.stderr.length, 0);
-  assert.ok(excess.stdout.length > limits.maxBuffer && excess.stdout.every(byte => byte === 65));
+  assert.ok(excess.stdout.length > maxBuffer && excess.stdout.every(byte => byte === 65));
   process.stdout.write(JSON.stringify({
     ...observation, overflow: excess.error.code, outputBytes: result.stdout.length,
     servicePeakBytes: control('memory.peak'),

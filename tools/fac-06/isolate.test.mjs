@@ -5,6 +5,7 @@ import { isolationProbe } from './isolate.mjs';
 test('FAC-06 offline control: private scratch, denied socket and bounded output', t => {
   const result = isolationProbe();
   t.diagnostic(JSON.stringify(result));
+  assert.equal(result.stdinBytes, 0);
   assert.equal(result.socket, 'EPERM');
   assert.equal(result.scratchLimit, 65536);
   assert.equal(result.scratchUsed, result.scratchLimit);
