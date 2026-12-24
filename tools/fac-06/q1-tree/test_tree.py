@@ -135,9 +135,15 @@ class TreeTests(unittest.TestCase):
 
     def test_entry_limit_includes_implicit_directories(self):
         self.addCleanup(setattr, tree, 'MAX_FILES', tree.MAX_FILES)
-        tree.MAX_FILES = 3
+        self.archive('a.zip', [('a/payload.txt', b'plain')])
+        self.archive('z.zip', [])
+        tree.MAX_FILES = 1
         with self.assertRaisesRegex(ValueError, '^overlay limit$'):
             self.phase()
+        self.assertEqual(list(self.out.iterdir()), [])
+        tree.MAX_FILES = 2
+        result = self.phase()
+        self.assertEqual((result['files'], result['directories']), (1, 1))
 
     def test_combined_size_limit(self):
         self.addCleanup(setattr, tree, 'MAX_BYTES', tree.MAX_BYTES)
