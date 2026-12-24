@@ -145,15 +145,48 @@ For deployment, specify checked fixed-width fields and byte order, shape and buf
 
 ### Replaying the specifications
 
-Run `devenv shell` at the repository root to provision Java, GNU coreutils and `$TLA_JAR`. Alternatively, install Java, `timeout` and `mktemp` (GNU coreutils), and set `TLA_JAR` to the absolute path of `tla2tools.jar` from [TLA+ tools v1.8.0](https://github.com/tlaplus/tlaplus/releases/tag/v1.8.0), SHA-256 `b6cd3c359d6b9f5ee8af6699fb8e0e87606cbbff644954fbe79fd8f4b68da6f7`. From the repository root, copy the pair into a temporary directory. Substitute the model name for other cases. Require the expected invariant failure for a negative control, not merely a nonzero exit.
+Run `devenv --profile site shell` at the repository root to provision Java, GNU coreutils and `$TLA_JAR` without the Rust toolchain. Alternatively, install JDK 21 and GNU coreutils, then set `TLA_JAR` to the absolute path of the [commit-pinned checker](https://raw.githubusercontent.com/tlaplus/vscode-tlaplus/96ad1f0b73619c56909928f4e1c2d7437060b8b3/tools/tla2tools.jar). No editor extension is required. Verify SHA-256 **before** execution; stop on any difference. From the repository root, copy the pair into a new temporary directory for each run. Substitute the model name for other cases.
 
 ```sh
+set -eu
+printf '%s  %s\n' c953c663948041f6b198935952233aacc09bef81784c929acb26eae07bedc72c "$TLA_JAR" | sha256sum -c -
 work=$(mktemp -d)
 cp specs/Pipeline.tla specs/Pipeline.cfg "$work/"
-(cd "$work" && timeout 60s java -Xmx512m -cp "$TLA_JAR" tlc2.TLC -workers 1 -config Pipeline.cfg Pipeline.tla)
+(cd "$work" && timeout -k 1s 60s java -Djava.io.tmpdir="$PWD" -Xmx512m -cp "$TLA_JAR" tlc2.TLC -workers 1 -seed 42 -fp 0 -config Pipeline.cfg Pipeline.tla)
 ```
 
 For the Q1 negative control, in the **temporary** `Pipeline.tla` only, replace `Scale(Train(f))` in `FitScaler` with `Scale(Input)` and repeat the last command. Expect `FitIsolation` to fail on a learned scaler. Delete the disposable directory afterwards. Never weaken the invariant to accept a failed run.
+
+#### Checker transition and discriminating controls
+
+[Incident #21](https://github.com/aither-computer/priory/issues/21): the old `v1.8.0` URL stopped serving SHA-256 `b6cd3c359d6b9f5ee8af6699fb8e0e87606cbbff644954fbe79fd8f4b68da6f7`. Do not fetch by that tag or relabel historical results. The replacement is an earlier build tracked in the TLA+ project's [verified repository commit](https://github.com/tlaplus/vscode-tlaplus/commit/96ad1f0b73619c56909928f4e1c2d7437060b8b3). Its manifest identifies [checker source](https://github.com/tlaplus/tlaplus/commit/30a4862fef489d2cd4a29096541cc35727d60897); that is not independent build attestation.
+
+On the eight unchanged configurations both checkers completed with no error and the following counts (generated / distinct / depth). This comparison is bounded evidence only, not a proof of checker equivalence or Rust correctness.
+
+| Model | Counts |
+| --- | --- |
+| Effects | 258 / 234 / 27 |
+| FoldPlan | 388 / 260 / 3 |
+| MergeCheck | 17 / 12 / 3 |
+| Metrics | 208 / 160 / 8 |
+| Pipeline | 244 / 156 / 9 |
+| Posterior | 19,684 / 11,264 / 13 |
+| RefitScore | 440 / 360 / 5 |
+| Training | 18 / 15 / 9 |
+
+The leakage mutation above must exit 12 for `FitIsolation`. Also exercise liveness in scratch only: save the following as `Cycle.tla`, use `SPECIFICATION Spec` and `PROPERTY ReachOne` on separate lines in `Cycle.cfg`, and run the same command with `Cycle` instead of `Pipeline`. Require success (3 / 2 / 2). In a fresh copy change **only** the property to `ReachTwo`. Weak fairness rules out stuttering forever at a single state. Require exit 13, a temporal violation and the loop `0 → 1 → 0` (back to state 1), not just a nonzero status. The old checker names `ReachTwo` in the diagnostic; the replacement reports a generic temporal violation. Keep one property per control so the configuration identifies it.
+
+```tla
+---- MODULE Cycle ----
+VARIABLE x
+Init == x = 0
+Next == \/ /\ x = 0 /\ x' = 1
+        \/ /\ x = 1 /\ x' = 0
+Spec == Init /\ [][Next]_x /\ WF_x(Next)
+ReachOne == <>(x = 1)
+ReachTwo == <>(x = 2)
+====
+```
 
 ## Next semantic review, before product implementation
 

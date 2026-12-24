@@ -17,10 +17,11 @@ in
     pkgs.nodejs_22
   ];
 
-  # Match the standalone model-checking instructions in specs/README.md.
+  # The v1.8.0 release asset was replaced in place. Pin the TLA+ project's
+  # checked-in JAR instead. Keep specs/README.md and site/build.mjs in sync.
   env.TLA_JAR = "${pkgs.fetchurl {
-    url = "https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar";
-    hash = "sha256-ts08NZ1rn17or2aZ+44Oh2Bsu/9kSVT755/Y9LaNpvc=";
+    url = "https://raw.githubusercontent.com/tlaplus/vscode-tlaplus/96ad1f0b73619c56909928f4e1c2d7437060b8b3/tools/tla2tools.jar";
+    hash = "sha256-yVPGY5SAQfaxmJNZUiM6rMCb74F4TJKayybq4Hvtxyw=";
   }}";
 
   languages.rust = {
