@@ -68,12 +68,13 @@ class TreeTests(unittest.TestCase):
         self.assertEqual(stat.S_IMODE((self.out / 'a/payload.txt').stat().st_mode), 0o400)
 
     def test_exact_manifest_bytes(self):
-        # The file is empty. Use literal bytes, not the guest's JSON encoder.
-        self.archive('a.zip', [('a/"note.txt', b'')])
+        # Whole strings sort 'a-' before 'a/b', but components put 'a' before 'a-'.
+        self.archive('a.zip', [('a-/note.txt', b''), ('a/b/"note.txt', b'')])
         self.archive('z.zip', [])
         self.native = {}
-        manifest = (br'[["a"],[["a/\"note.txt",0,"'
-                    b'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"]]]')
+        empty = b'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
+        manifest = (br'[["a","a-","a/b"],[["a/b/\"note.txt",0,"' + empty
+                    + b'"],["a-/note.txt",0,"' + empty + b'"]]]')
         for mode in ('build', 'audit'):
             self.assertEqual(self.phase(mode)['treeSha256'], identity(manifest)[1])
 
@@ -177,6 +178,12 @@ class TreeTests(unittest.TestCase):
 
     def test_cpython_extension_is_bound_by_wheel_not_library_inventory(self):
         self.archive('z.zip', [('libexample.cpython-312-x86_64-linux-gnu.so', b'inert')])
+        result = self.phase()
+        self.assertEqual(result['files'], 2)
+        self.assertEqual(result, self.phase('audit'))
+
+    def test_cpython_marker_in_parent_matches_preflight_exclusion(self):
+        self.archive('z.zip', [('pkg.cpython-312/libexample.so', b'inert')])
         result = self.phase()
         self.assertEqual(result['files'], 2)
         self.assertEqual(result, self.phase('audit'))
