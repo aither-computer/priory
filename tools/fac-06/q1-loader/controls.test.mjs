@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { chmodSync, linkSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import fs, { chmodSync, linkSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -81,7 +81,12 @@ const faults = [
   }, 'duplicate key'],
   ['malformed report', ({ capture }) => { capture.stdout = Buffer.from('{'); }],
   ['capture missing', ({ capture }) => { delete capture.stderr; }],
-  ['output overflow', ({ capture }) => { capture.stderr = Buffer.alloc(2 ** 20 - 1); }, 'combined streams'],
+  ['unexpected stderr', ({ report, capture }) => {
+    capture.stderr = Buffer.alloc(2 ** 20 - Buffer.byteLength(JSON.stringify(report)));
+  }, 'exact 1 MiB combined capture reaches stderr check'],
+  ['output overflow', ({ report, capture }) => {
+    capture.stderr = Buffer.alloc(2 ** 20 - Buffer.byteLength(JSON.stringify(report)) + 1);
+  }, 'one byte above combined capture limit'],
   ['unexpected stderr', ({ capture }) => { capture.stderr = Buffer.from('warning'); }],
   ['unsuccessful exit', ({ capture }) => { capture.exit = 1; }],
   ['deadline', ({ capture }) => { capture.elapsedMs++; }],
@@ -97,5 +102,48 @@ for (const [message, change, label] of faults) {
     const fixture = witness(t);
     change(fixture, t);
     assert.throws(fixture.run, { message });
+  });
+}
+
+// Perform the real cleanup before simulating its error so fault tests leave no debris.
+function failAfter(t, name, when = () => true) {
+  const original = fs[name];
+  t.mock.method(fs, name, (...args) => {
+    const result = original(...args);
+    if (when(...args)) throw new Error(`injected ${name}`);
+    return result;
+  });
+}
+
+function ordered(...messages) {
+  return error => {
+    assert.ok(error instanceof AggregateError);
+    assert.equal(error.message, messages[0]);
+    assert.equal(error.cause, error.errors[0]);
+    assert.deepEqual(error.errors.map(e => e.message), messages);
+    return true;
+  };
+}
+
+test('marker failure stays first when descriptor close fails', t => {
+  const { dir, run } = witness(t);
+  writeFileSync(join(dir, 'cloudpickle.marker'), 'short');
+  failAfter(t, 'closeSync');
+  assert.throws(run, ordered('size: cloudpickle.marker', 'injected closeSync'));
+});
+
+test('stale subject survives both cleanup errors and removal is still attempted', t => {
+  const { report, run } = witness(t);
+  report.subject = 'stale';
+  failAfter(t, 'chmodSync', (_, mode) => mode === 0o700);
+  failAfter(t, 'rmSync');
+  assert.throws(run, ordered('observation: subject', 'injected chmodSync', 'injected rmSync'));
+});
+
+for (const name of ['closeSync', 'rmSync']) {
+  test(`${name} failure alone prevents success`, t => {
+    const { run } = witness(t);
+    failAfter(t, name);
+    assert.throws(run, { message: `injected ${name}` });
   });
 }

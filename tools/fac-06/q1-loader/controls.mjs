@@ -1,8 +1,7 @@
 // FAC-06 A: a closed, synthetic rehearsal. No executable inputs or installation path.
 import { createHash } from 'node:crypto';
-import {
-  chmodSync, closeSync, constants, fstatSync, lstatSync, mkdtempSync, openSync, readFileSync,
-  readdirSync, rmSync, writeFileSync,
+import fs, {
+  constants, fstatSync, lstatSync, mkdtempSync, openSync, readFileSync, readdirSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -54,6 +53,22 @@ const expected = {
   networkAttempts: 0, cacheReads: 0, writers: 0, readOnly: true, threads: 1, cpuOnly: true,
 };
 
+// Synchronous only. Always try each cleanup, even if an earlier one failed.
+// A failed close is never retried. Preserve the first diagnostic across nested scopes.
+function withCleanup(work, ...cleanups) {
+  const errors = [];
+  let result;
+  try { result = work(); } catch (error) { errors.push(error); }
+  for (const cleanup of cleanups) {
+    try { cleanup(); } catch (error) { errors.push(error); }
+  }
+  if (errors.length === 1) throw errors[0];
+  if (errors.length > 1) {
+    throw new AggregateError(errors, errors[0]?.message ?? 'rehearsal failed', { cause: errors[0] });
+  }
+  return result;
+}
+
 // Caller supplies a private, quiescent test directory. Never reopen its paths for use.
 function snapshot(dir, sealed = false) {
   const rootStat = lstatSync(dir);
@@ -68,7 +83,7 @@ function snapshot(dir, sealed = false) {
     const before = lstatSync(path);
     requireFact(before.isFile() && before.nlink === 1, `linked or nonregular: ${file}`);
     const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
-    try {
+    return withCleanup(() => {
       const stat = fstatSync(fd);
       requireFact(stat.dev === before.dev && stat.ino === before.ino && stat.isFile()
         && stat.nlink === 1 && stat.uid === process.getuid() && !(stat.mode & 0o077), `file identity: ${file}`);
@@ -77,9 +92,7 @@ function snapshot(dir, sealed = false) {
       const copy = readFileSync(fd);
       requireFact(copy.equals(content), `content: ${file}`);
       return copy;
-    } finally {
-      closeSync(fd);
-    }
+    }, () => fs.closeSync(fd));
   });
 }
 
@@ -119,16 +132,13 @@ export function rehearse(dir, costs, monitor) {
   setupCosts(costs);
   const inputs = snapshot(dir);
   const stage = mkdtempSync(join(tmpdir(), 'q1-markers-'));
-  try {
+  return withCleanup(() => {
     // Only the seven exact text markers can reach this temporary tree.
     inputs.forEach((copy, i) => writeFileSync(join(stage, markers[i].file), copy,
       { mode: 0o400, flag: 'wx' }));
-    chmodSync(stage, 0o500);
+    fs.chmodSync(stage, 0o500);
     const sealed = snapshot(stage, true);
     observe(monitor);
     return { kind: 'synthetic-only', subject, markers: sealed.length };
-  } finally {
-    chmodSync(stage, 0o700);
-    rmSync(stage, { recursive: true });
-  }
+  }, () => fs.chmodSync(stage, 0o700), () => fs.rmSync(stage, { recursive: true }));
 }
