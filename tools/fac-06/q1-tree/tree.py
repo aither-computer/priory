@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import stat
 import sys
 from pathlib import Path
@@ -97,6 +98,11 @@ def overlay(archives, native, destination=None):
                 path = member(entry)
                 require(path not in declared, f'duplicate: {path}')
                 declared.add(path)
+                # Repeat the parent preflight's lib*.so census before materializing.
+                # The parent excludes CPython extensions by full archive path.
+                if (not entry.is_dir() and '.cpython-' not in entry.filename
+                        and re.fullmatch(r'lib[^/]+\.so(?:\.\d+)*', path.name)):
+                    require(entry.filename in native, f'unlisted bundled library: {path}')
                 parents = set(path.parents) - {Path('.')}
                 require(files.keys().isdisjoint(parents) and (entry.is_dir() or path not in directories),
                         f'path collision: {path}')
@@ -155,7 +161,8 @@ def audit(root, files, directories):
             found.add(path)
     require(found == files.keys() and seen == directories, 'incomplete tree')
     records = [(str(path), *files[path]) for path in sorted(files)]
-    manifest = json.dumps([sorted(map(str, directories)), records], separators=(',', ':')).encode()
+    manifest = json.dumps([sorted(map(str, directories)), records], ensure_ascii=True,
+                          separators=(',', ':')).encode('ascii')
     return {'files': len(files), 'directories': len(directories),
             'bytes': sum(size for size, _ in files.values()), 'treeSha256': digest(manifest)}
 

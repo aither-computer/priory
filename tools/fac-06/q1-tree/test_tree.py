@@ -67,6 +67,16 @@ class TreeTests(unittest.TestCase):
         self.assertEqual(stat.S_IMODE((self.out / 'a').stat().st_mode), 0o500)
         self.assertEqual(stat.S_IMODE((self.out / 'a/payload.txt').stat().st_mode), 0o400)
 
+    def test_exact_manifest_bytes(self):
+        # The file is empty. Use literal bytes, not the guest's JSON encoder.
+        self.archive('a.zip', [('a/"note.txt', b'')])
+        self.archive('z.zip', [])
+        self.native = {}
+        manifest = (br'[["a"],[["a/\"note.txt",0,"'
+                    b'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"]]]')
+        for mode in ('build', 'audit'):
+            self.assertEqual(self.phase(mode)['treeSha256'], identity(manifest)[1])
+
     def test_verify_last_digest_before_parsing_first_zip(self):
         first = self.src / 'a.zip'
         first.write_bytes(b'not a ZIP')
@@ -150,6 +160,26 @@ class TreeTests(unittest.TestCase):
         tree.MAX_BYTES = 10
         with self.assertRaisesRegex(ValueError, '^overlay limit$'):
             self.phase()
+
+    def test_unlisted_versioned_library(self):
+        self.archive('z.zip', [('extra/libunexpected.so.1.0', b'plain')])
+        with self.assertRaisesRegex(ValueError, r'^unlisted bundled library: extra/libunexpected\.so\.1\.0$'):
+            self.phase()
+        self.assertFalse((self.out / 'extra').exists())
+
+    def test_unlisted_library_during_audit(self):
+        self.archive('z.zip', [('extra/liblisted.so', b'plain')])
+        self.native['extra/liblisted.so'] = identity(b'plain')
+        self.phase()
+        del self.native['extra/liblisted.so']
+        with self.assertRaisesRegex(ValueError, r'^unlisted bundled library: extra/liblisted\.so$'):
+            self.phase('audit')
+
+    def test_cpython_extension_is_bound_by_wheel_not_library_inventory(self):
+        self.archive('z.zip', [('libexample.cpython-312-x86_64-linux-gnu.so', b'inert')])
+        result = self.phase()
+        self.assertEqual(result['files'], 2)
+        self.assertEqual(result, self.phase('audit'))
 
     def test_wrong_bundled_digest(self):
         self.native['a/payload.txt'] = identity(b'other')
