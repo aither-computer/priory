@@ -73,8 +73,11 @@ class TreeTests(unittest.TestCase):
         self.archive('z.zip', [])
         self.native = {}
         empty = b'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
-        manifest = (br'[["a","a-","a/b"],[["a/b/\"note.txt",0,"' + empty
+        # Exactly one backslash byte (0x5c) precedes the quote inside the name.
+        manifest = (b'[["a","a-","a/b"],[["a/b/\x5c"note.txt",0,"' + empty
                     + b'"],["a-/note.txt",0,"' + empty + b'"]]]')
+        self.assertEqual(len(manifest), 193)
+        self.assertEqual(manifest.count(b'\x5c'), 1)
         for mode in ('build', 'audit'):
             self.assertEqual(self.phase(mode)['treeSha256'], identity(manifest)[1])
 
@@ -182,11 +185,19 @@ class TreeTests(unittest.TestCase):
         self.assertEqual(result['files'], 2)
         self.assertEqual(result, self.phase('audit'))
 
-    def test_cpython_marker_in_parent_matches_preflight_exclusion(self):
+    def test_cpython_marker_in_parent_does_not_exempt_library(self):
         self.archive('z.zip', [('pkg.cpython-312/libexample.so', b'inert')])
-        result = self.phase()
-        self.assertEqual(result['files'], 2)
-        self.assertEqual(result, self.phase('audit'))
+        with self.assertRaisesRegex(ValueError, r'^unlisted bundled library: pkg\.cpython-312/libexample\.so$'):
+            self.phase()
+
+    def test_only_exact_target_suffix_exempts_library(self):
+        for name in ['liba.cpython-decoy.so', 'liba.cpython-311-x86_64-linux-gnu.so',
+                     'liba.cpython-312-x86_64-linux-gnu.so.1']:
+            with self.subTest(name=name):
+                self.archive('z.zip', [(name, b'inert')])
+                with self.assertRaises(ValueError) as failure:
+                    self.phase('audit')
+                self.assertEqual(str(failure.exception), f'unlisted bundled library: {name}')
 
     def test_wrong_bundled_digest(self):
         self.native['a/payload.txt'] = identity(b'other')

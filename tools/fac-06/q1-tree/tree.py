@@ -98,10 +98,10 @@ def overlay(archives, native, destination=None):
                 path = member(entry)
                 require(path not in declared, f'duplicate: {path}')
                 declared.add(path)
-                # Repeat the parent preflight's lib*.so census before materializing.
-                # The parent excludes CPython extensions by full archive path.
-                if (not entry.is_dir() and '.cpython-' not in entry.filename
-                        and re.fullmatch(r'lib[^/]+\.so(?:\.\d+)*', path.name)):
+                # Stricter than preflight: only a Q1 extension suffix on the
+                # basename can exempt a member from the lib*.so census.
+                if (not entry.is_dir() and re.fullmatch(r'lib[^/]+\.so(?:\.\d+)*', path.name)
+                        and not path.name.endswith('.cpython-312-x86_64-linux-gnu.so')):
                     require(entry.filename in native, f'unlisted bundled library: {path}')
                 parents = set(path.parents) - {Path('.')}
                 require(files.keys().isdisjoint(parents) and (entry.is_dir() or path not in directories),
