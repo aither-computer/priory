@@ -12,6 +12,22 @@ export const examples = [
       <p class="note">This rule is for complementary folds. Sampling with replacement is a different experiment.</p>`,
   },
   {
+    model: 'RowCommit', slug: 'publish-evaluation', area: 'Classical ML',
+    title: 'When is a score ready?',
+    summary: 'Both folds have produced predictions. If scoring fails, which result should you see?',
+    body: `<h2>Four rows, two lines</h2>
+      <p>Your last model predicted zero on every row. Now you want to compare it with a line fitted separately in each training fold.</p>
+      <pre><code>Row       c   a   d   b
+Input     0   0   1   1
+Target    1   3   8  12</code></pre>
+      <p>Train on c and d. The line is <code>1 + 7x</code>. Request b and a, in that order, and get 8 and 1. Train on a and b instead. The line is <code>3 + 9x</code>. Request d and c and get 12 and 3.</p>
+      <h2>Put each prediction back on its row</h2>
+      <p>In the table’s original order the predictions are 3, 1, 12 and 8. Subtract the matching targets and the errors are 2, −2, 4 and −4. The mean squared error is <code>(4 + 4 + 16 + 16) / 4 = 10</code>.</p>
+      <p>Now suppose scoring stops with an error. If you replace the predictions as soon as the second fold finishes, the new lines appear beside the old model’s score of <strong>54.5</strong>. You might conclude the lines made no difference.</p>
+      <p class="note">When you ask for predictions and a score together, keep the previous result until both are ready. A failed evaluation should leave the last complete answer intact.</p>
+      <p>The model checks both orders in which the folds can finish, including a case where scoring fails after both have succeeded.</p>`,
+  },
+  {
     model: 'RefitScore', slug: 'score-by-row', area: 'Classical ML',
     title: 'Score predictions by row',
     summary: 'The same two predictions can give a mean squared error of 200 or 136. Only one score respects the original rows.',
