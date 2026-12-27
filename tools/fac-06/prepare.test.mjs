@@ -6,7 +6,27 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { filter } from './isolate.mjs';
-import { guestStdio, packetPlan } from './prepare.mjs';
+import { guestStdio, packetPlan, setupControls } from './prepare.mjs';
+
+test('setup requires a readable, effective one-CPU quota, independent of period', t => {
+  const group = mkdtempSync(join(tmpdir(), 'fac06-cgroup-'));
+  t.after(() => rmSync(group, { recursive: true, force: true }));
+  const set = (name, value) => writeFileSync(join(group, name), `${value}\n`);
+  set('memory.max', 4294967296);
+  set('memory.swap.max', 0);
+  set('pids.max', 128);
+  assert.throws(() => setupControls(group), { code: 'ENOENT' });
+  for (const value of ['max 100000', '200000 100000', '50000 100000', '0 0', '100000', '1 1 extra', '']) {
+    set('cpu.max', value);
+    assert.throws(() => setupControls(group), /one-CPU setup quota/);
+  }
+  for (const value of ['100000 100000', '25000 25000']) {
+    set('cpu.max', value);
+    assert.equal(setupControls(group)('pids.max'), 128);
+  }
+  set('memory.swap.max', 1);
+  assert.throws(() => setupControls(group), /setup cgroup limits missing/);
+});
 
 function stage(t) {
   const parent = mkdtempSync(join(tmpdir(), 'fac06-test-'));

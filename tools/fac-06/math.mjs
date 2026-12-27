@@ -182,7 +182,10 @@ function replay(k, letters) {
     exact.push(particles);
   }
   // VI-REPLAY-001: average full-data particles and undo the doubled loss.
-  const meanGrad = ['dm', 'ds'].map(key => sum(exact.map(particles => particles[0][key])) / (2 * exact.length));
+  const meanGrad = ['dm', 'ds'].map(key => {
+    const ordinary = exact.map(([full]) => full[key] / 2);
+    return sum(ordinary) / ordinary.length;
+  });
   return {
     scenario: `Q3/k${k}`, cases: cases(vi, 1, letters), input: { observations, k, signs },
     exact, expected: { guides, meanGrad },

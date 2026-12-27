@@ -170,11 +170,21 @@ export function packetPlan(mode, packet, directory) {
   return ids;
 }
 
-async function setup(mode, packet, directory) {
-  const [, group] = readFileSync('/proc/self/cgroup', 'utf8').match(/^0::(\/.*)$/m);
-  const control = name => Number(readFileSync(`/sys/fs/cgroup${group}/${name}`, 'utf8'));
+// A user manager can accept CPUQuota without a delegated CPU controller.
+// cpu.max is quota and period in microseconds, not a CPU affinity mask.
+export function setupControls(directory) {
+  const read = name => readFileSync(join(directory, name), 'utf8').trim();
+  const cpu = /^([1-9][0-9]*)[ \t]+([1-9][0-9]*)$/.exec(read('cpu.max'));
+  if (!cpu || cpu[1] !== cpu[2]) throw Error('need a one-CPU setup quota');
+  const control = name => Number(read(name));
   if (control('memory.max') !== 4 * GiB || control('memory.swap.max') !== 0
       || control('pids.max') !== 128) throw Error('setup cgroup limits missing');
+  return control;
+}
+
+async function setup(mode, packet, directory) {
+  const [, group] = readFileSync('/proc/self/cgroup', 'utf8').match(/^0::(\/.*)$/m);
+  const control = setupControls(join('/sys/fs/cgroup', group));
   privateTmpfs(process.env.HOME);
   privateTmpfs(mode === 'fetch' ? dirname(directory) : directory);
   const packets = packetPlan(mode, packet, directory);
