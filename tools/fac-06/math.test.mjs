@@ -169,6 +169,8 @@ test('Q3 all particles obey plate averaging and independent quadratic directiona
       }
     }
     assert.deepEqual(expected.meanGrad, [-4, 3 * sigma ** 2 - 1]);
+    // Averaging doubled derivatives without undoing the factor two is wrong.
+    reject(`Q3/k${k}`, sample => { sample.meanGrad[0] *= 2; }, 'meanGrad[0]');
   }
 });
 

@@ -72,7 +72,7 @@ Replay the [bounded checks](#replaying-the-specifications) separately, following
 
 ### F1 review
 
-**Maintainer decision pending.** Reconcile by packet, intended revision and report ID. A correct rejection counts as a pass. An incomplete report does not establish a behavioral defect.
+**[F1 accepted](https://github.com/aither-computer/priory/issues/14#issuecomment-7979159496)** for the manual procedure at [the pinned revision](https://github.com/aither-computer/priory/tree/d10ab17e06cb7f40df6f5db4d3d5e38af509ac63bbfb79d9851a208983f22450/specs), including both addenda. Reconcile by packet, intended revision and report ID. A correct rejection counts as a pass. An incomplete report does not establish a behavioral defect.
 
 | Locked record | Pass | Behavior mismatch | Insufficient evidence |
 | --- | ---: | ---: | ---: |
@@ -86,7 +86,7 @@ Replay the [bounded checks](#replaying-the-specifications) separately, following
 
 The original Q1 could miss independently corrupted batch values and rank-based scoring. The original Q4 included repeated validation, not a repeated update. Keep both addenda alongside the original reports. See the [bounded replay receipt](https://github.com/aither-computer/priory/pull/1#issuecomment-7964235320) for the original models. The records demonstrate discrimination of submitted observations, not that a program reports its real execution. Neither the public cases nor the second AI readings enforce grader isolation.
 
-The maintainer [accepted F1](https://github.com/aither-computer/priory/issues/14#issuecomment-7979159496) for these six paper decks only. [FAC-05 remains on hold](https://github.com/aither-computer/priory/issues/7#issuecomment-7980065063). The [separate FAC-06 commission](https://github.com/aither-computer/priory/issues/8#issuecomment-7980556739) starts with the [reference preflight](../tools/fac-06/README.md). No upstream runs or F3 admission are claimed. The [S0 source review](Coverage.md) remains open.
+The maintainer [accepted F2](https://github.com/aither-computer/priory/issues/7#issuecomment-7999736359) only for the [offline evaluator](../tools/fac-05/README.md) on the public decks. That decision does not cover protected grading or upstream parity. The [FAC-06 reference preflight](../tools/fac-06/README.md) [verified staged artifacts](https://github.com/aither-computer/priory/issues/8#issuecomment-7999938935) without installing, importing or running the upstream packages. Independent reference generation (F3) and the [S0 source review](Coverage.md) remain open.
 
 ## First checkable contracts
 
