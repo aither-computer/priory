@@ -1,0 +1,77 @@
+# One fitted line, two consumers
+
+[Design C](https://github.com/aither-computer/priory/issues/12#issuecomment-8108168996) · [Source review](ClassicalReview.md) · [S0](Coverage.md) · [P0](../PLAN.md#p0--one-complete-classical-path)
+
+**Proposed contract, not an API or an admission decision.** A researcher wants out-of-fold predictions for every observation. A second consumer wants to use a fitted line, without carrying the training set or fitting another scaler. Both must see the same transformation, model and row identities. This design covers one dense real feature, one scalar response, an intercept, unit observation weights and ordinary complementary folds. It does not change [Q1](CL-PIPELINE-001/README.md) or its [addendum](CL-PIPELINE-001/revision-2.md) and makes no claim of a new TLC result, numerical guarantee or proof.
+
+## What crosses each boundary
+
+| Value | Promise | What it cannot imply |
+| --- | --- | --- |
+| Aligned table | A fixed ordered sequence of distinct opaque IDs, a feature schema and one finite `(x,y)` pair per ID. A physical row offset is not an ID. | Same lengths alone do not establish alignment. |
+| Validated plan | Ordered, nonempty train and test views tied to **this** row universe and table revision. No sorting of user views. | A valid split does not imply that a model can fit it. |
+| Training view | The only rows available to fitted preprocessing and the estimator, in the supplied order. No holdout or prior learned state. | A view is not a promise to allocate a copy. |
+| Fitted predictor | One immutable result: input schema, population center and scale, standardized intercept and slope. Training identities belong to a separate fit record for audit. | Prediction requires neither training rows nor labels. No implicit full-data refit after cross-validation. |
+| Prediction batch | One `(ID, prediction)` per request row in request order. An out-of-fold record additionally carries its source fold. | Sorting by value, completion order or ID is not scatter. |
+| Squared-error summary | A named scope and `(sum of squared errors, count)` over matched identities. Divide once at finalization. | Two numbers alone cannot prove disjoint membership. |
+
+The researcher supplies a table and plan, obtains a complete out-of-fold result in **original table order**, and chooses a score scope. A second consumer receives a selected, already-fitted predictor and schema-compatible rows with their own distinct IDs; it can predict new IDs without a plan. A request with two features is rejected before any transform even if the first feature alone would give a plausible answer. No public type names, solver, ownership mechanism or serialization format are fixed here.
+
+## Rejection and publication
+
+Proposed precedence for a **single operation**, not a universal ordering across unrelated calls:
+
+1. **Align.** Validate required widths, then lengths, then uniqueness and equality of the feature and target ID domains. Join targets by ID. Reject an empty training table. For this finite workflow reject missing or nonfinite values in table order, feature before response at the same row. Never silently drop rows or impute. Preserve the offending field and row ID or, when unavailable, input position.
+2. **Validate the entire plan before dispatch.** Require at least two folds. In supplied fold order check nonempty train then test; check known IDs and multiplicity in the train list then test list; finally check complement. Across all tests require exactly one occurrence per table ID. A late bad fold permits **zero fits**, even if earlier folds were admissible. Do not reuse this rule for bootstrap, repeated, grouped or temporal splitting.
+3. **Check estimator domain separately.** On an otherwise valid plan require at least two training observations per fold and two distinct feature values in each training view. Check all training counts before any rank checks; check rank in fold order. No fit is dispatched if either check fails. With an intercept a constant feature is rank deficient, not an instruction to fit an intercept-only model. A constant response is fine. A standalone fit applies the same training conditions without requiring a test view.
+4. **Fit and predict privately.** Recompute every fitted quantity from the new view. For a prediction call on a fitted predictor, validate schema, nonempty request, distinct IDs and finite features before arithmetic. For out-of-fold prediction also require the prescribed test IDs and order. A malformed request injected *after* fit is not a split error. Other folds may have finished privately. For concurrent failures select the earliest failing fold by plan order, then that fold's first failing stage, not the fastest worker. Never publish a partial evaluation.
+5. **Score by identity.** After choosing a scope, require a nonempty batch and exactly one finite label per predicted ID, no extras. Preserve the original batches and fold association independently of scatter. Reordering label rows cannot change the exact score. A separate failed score call cannot retract already returned predictions; an evaluation that promises a score publishes nothing until the score succeeds.
+
+Construct a candidate before replacing the previous result. Rejected refit, prediction or evaluation leaves the previous fitted predictor, published outputs and any observable cached counts unchanged. A successful **replacement** must be observationally equivalent to a cold fit of the same data, regardless of prior fit. An incremental update would be a different operation. Discarding temporary work is allowed; retaining a partially updated fitted state is not. The existing [metric merge control](MergeCheck.tla) is not a proof for refitting.
+
+**Small counterexamples.** With two IDs, the two folds `(train both, test none)` and `(train none, test both)` satisfy complement and exactly-once test coverage. Reject as a split, not as a solver failure. Two singleton complementary folds over the same two IDs are structurally valid but each has too few training rows. With four IDs and `x=(0,0,1,1)`, holding out each equal-valued pair in turn leaves both training views constant. Crossing the pairs instead can fit both. An invalid final split must outrank an earlier rank defect. To distinguish count-first from fold-first checking, use `x=(0,0,1)` and complementary training views `(first,second)` then `(third)`. Report the second fold’s count failure before the first fold’s rank failure. For failed refit, first fit `[10,14] → [21,29]`, then try `[5,5] → [1,2]`; after rejection the old predictor must still return `13` at `6` and retain its fit record. Repeat with a missing final response to exercise a different failure boundary.
+
+## Why standardization cannot be tested by accuracy alone
+
+For a training view of size `n`, write `μ = mean(x)`, `η = mean(y)`, `Q = Σ(x−μ)²`, `C = Σ(x−μ)(y−η)`, and `s = √(Q/n)`. In exact arithmetic, `Q > 0` is equivalent to two distinct feature values. The intercept column `1` and the centered column `z = (x−μ)/s` are orthogonal, with squared norm `n` each. Thus unweighted least squares has the unique standardized solution
+
+```text
+a = η                    b = C / (n s)
+predict(u) = a + b (u−μ)/s = η + (C/Q)(u−μ).
+```
+
+This identity is a proof obligation over the reals, **not** a recommendation to form normal equations in floating point. Any fixed invertible affine rescaling of the feature spans the same family of lines when there is an intercept. A globally fitted scaler can therefore yield the right predictions for the wrong reason. Require the fitted moments and training projection as separate observations. Changing a held-out feature from `8` to `800` in Q1 must not change fold 1's `(μ, s²) = (2, 8/3)` or learned line. It can change the held-out prediction and the other fold's fit. This noninterference law compares admitted inputs; a malformed table may instead fail preflight.
+
+**Numerical boundary.** Rank here is a mathematical condition on input values, not an arbitrary tolerance on a computed variance. Take distinct exactly representable binary64 features `2^52` and `2^52 + 1`: the exact mean is halfway between them and population variance is `1/4`. Rounding the mean first and summing squared deviations around it can give `1/2`. A positive-variance answer is not enough. Before a floating implementation, fix representability, accumulator widths, rounding and reduction policy, overflow/underflow behavior, a conditioning domain and justified per-observation error budgets. Distinguish a mathematical rank failure from inability to resolve a finite answer. Never map a nonfinite intermediate to success or silently change estimator. No floating threshold or guarantee is accepted here.
+
+## A new worked example: unequal folds, imperfect predictions
+
+This is **not** another Q1 grade. Use IDs `p q r s t`, features `0 1 2 3 4`, responses `0 0 2 3 5` in that order. The first training triple is not collinear. An oracle that interpolates just its endpoints will fail.
+
+| Train → request | Training `(μ, s²)` | Raw line at `u` | Batch in request order | Squared-error sum / count |
+| --- | --- | --- | --- | --- |
+| `pqr → ts` | `(1, 2/3)` | `u − 1/3` | `(11/3, 8/3)` | `(17/9, 2)` |
+| `st → rpq` | `(7/2, 1/4)` | `2u − 3` | `(1, −3, −1)` | `(11, 3)` |
+
+Scatter to `p q r s t`: predictions `−3, −1, 1, 8/3, 11/3`, folds `2, 2, 2, 1, 1`. The **per-row out-of-fold MSE** is `(17/9 + 11)/5 = 116/45`. The **equal-fold mean of MSEs** is `(17/18 + 11/3)/2 = 83/36`. Both answer reasonable but different questions. Require the name and scope; do not average means when aggregating rows. For the independent ID-versus-rank discriminator keep [the inverted-pair witness](ClassicalReview.md#c2c3--isolate-fitted-state-and-preserve-row-identity): MSE `200`, not `136`. Q1 still scores only its first fold.
+
+## Review and falsification plan
+
+| Claim to prove | Independent check or mutation | Boundary still open |
+| --- | --- | --- |
+| Exact complementary multiplicities imply a bijection from test slots to input IDs; inverse scatter preserves source fold and value. | Enumerate below; duplicate a final training ID with test coverage unchanged. Compare batches before scatter. | [FoldPlan](FoldPlan.tla) covers a finite catalogue, not every length or new error priority. |
+| Equal ordered training projections yield equal fits; a failed replacement preserves the last public state. | Vary the holdout and old fit independently; reset the old mean before rejecting a refit. | [Pipeline](Pipeline.tla) and [RefitScore](RefitScore.tla) do not establish general failure atomicity. |
+| The standardized solution minimizes squared loss uniquely when `Q > 0`. | Check independent raw coefficients and both residual sums `Σe = Σxe = 0`; substitute endpoint interpolation. | Prove orthogonality, positive scale and uniqueness in Lean. Numerical bounds and solver refinement separate. |
+| An ID bijection preserves exact `(sum,count)` under label permutation. Addition is valid over disjoint scopes. | Swap predictions but not IDs, omit a row, repeat a shard, or weight folds equally. | Prove membership, checked count/index arithmetic, no partial commit and order-independent exact sums; not bitwise floating associativity. |
+
+**Finite checks for this proposal.** Reproduce with integer counts and exact fractions, not a package fit:
+
+- Four IDs with features `(0,0,1,1)`. Assign each test ID to one of two named folds, listing each test view in table order. Independently enumerate each train sequence of length 0 through 4 over the four IDs with replacement (`341` sequences). Of `16 × 341² = 1,860,496` plans, `120` pass per-fold multiplicity, `72` also have no empty views, `24` have at least two training rows in each, and `16` pass both rank checks. Compare multiplicity against duplicate-free set complementation. This intentionally does **not** generate invalid test coverage or vary test order.
+- Enumerate all ordered lists of 2, 3 or 4 pairs from `{-1,0,1}²`. Of `7,371`, `351` are singular. On the other `7,020`, solve the two-by-two raw normal equations with determinant `n Σx² − (Σx)²`. Check slope against `C/Q`, the intercept against `η − μ C/Q`, both residual sums and invariance under reversing the training order. These checks do not evaluate a square root or a machine solver. Hold the five predictions in `pqrst` order and permute **only** the `(ID, label)` records. Rebuild a lookup each time. The ID join gives `116/45` in all `120` cases. Positional pairing fails in `118` of them: for `rqpst` it gives `52/9`. Permuting the two zero labels alone cannot detect the mutation. These paper probes do not run a dispatcher, scatter implementation, refit or error selector.
+
+**Source boundary.** Additional static reading at [scikit-learn development pin](https://github.com/scikit-learn/scikit-learn/tree/f8b5af7c3b8b4187b2f27417239a2cfda7e332d9/sklearn), paths relative to `sklearn/`. Not release 1.10.0 parity, source acceptance or a specification of upstream error order:
+
+- `preprocessing/_data.py:873–884,910–914,958–968,1062–1068,1076–1086,1114–1141` and `preprocessing/tests/test_data.py:327–338,352–390,1039–1052`: the transformer resets state before replacement validation, permits missing values, can track unequal observed counts and can assign unit scale to a constant column. A preserved NaN or a unit scale does not establish estimator admissibility. The finite P0 path rejects missing data; the full-rank fit rejects constant training features, not constant responses.
+- `linear_model/_base.py:676–684,746–755` with `utils/validation.py:1082–1088,1166–1182,1310–1343,3058–3062`: ordinary dense estimator validation routes through paired feature/target checks with finite defaults. The dense solve exposes a rank decision to an external numerical routine. Neither the transformer's handling of a constant nor the estimator's solve supplies a Priory rank policy or rollback guarantee.
+
+**Refinement and cost.** Later map model transitions to the actual captured Rust operations, including aliasing, early returns, bounded indexing and progress. Separate algebraic proof, finite model checking, floating error and measured hardware evidence. Measure by row count, total supplied indices and folds. Include an invalid last fold, rank rejection, a failed replacement with an old fit, sequential versus reversed gathers, and batch versus single-row prediction. Report wall time, peak live bytes, allocations and bytes moved for validation, fit, prediction, scatter and score at matched precision and output quality. A one-feature predictor should require constant learned numeric storage, not an `n`-row payload; measure audit storage separately. No benchmark claim, feature freeze or source retirement follows from this proposal.
