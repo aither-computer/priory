@@ -1,0 +1,34 @@
+--- a/src/run_environment/github_actions/provider.rs
++++ b/src/run_environment/github_actions/provider.rs
+@@ -1,7 +1,6 @@
+ use std::sync::LazyLock;
+ 
+ use async_trait::async_trait;
+-use git2::Repository;
+ use regex::Regex;
+ use serde::Deserialize;
+ use serde_json::Value;
+@@ -252,17 +251,8 @@
+     fn get_commit_hash(&self, repository_root_path: &str) -> Result<String> {
+-        let repo = Repository::open(repository_root_path).context(format!(
+-            "Failed to open repository at path: {repository_root_path}\n\
+-            Make sure git is installed, and that `actions/checkout` used git to fetch the repository\n\
+-            If necessary, install git before running `actions/checkout`.\n\
+-            If you run into permission issues when running in Docker, you may need to also run \
+-            `git config --global --add safe.directory $GITHUB_WORKSPACE` "
+-        ))?;
+-
+-        let commit_hash = repo
+-            .head()
+-            .and_then(|head| head.peel_to_commit())
+-            .context("Failed to get HEAD commit")?
+-            .id()
+-            .to_string();
+-        Ok(commit_hash)
++        let head = std::process::Command::new("git")
++            .current_dir(repository_root_path)
++            .args(["rev-parse", "--verify", "HEAD^{commit}"])
++            .output()?;
++        anyhow::ensure!(head.status.success(), "Failed to get HEAD commit");
++        Ok(String::from_utf8(head.stdout)?.trim().to_owned())
+     }

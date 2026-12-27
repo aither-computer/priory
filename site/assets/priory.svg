@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="#183e34">
+  <path d="M31 18V2h2v16z"/><path fill="#983b2b" d="M33 2c7-3 11 4 20 1l-6 4 4 4c-8 3-11-5-18-2Z"/>
+  <path fill-rule="evenodd" d="M17 30 32 12l15 18h-4v29h-5V47c0-4-3-7-6-9-3 2-6 5-6 9v12h-5V30zm12 1h6v-4l-3-4-3 4z"/>
+  <path id="tower" fill-rule="evenodd" d="M2 23h5v5h3v-5h4v5h3v-5h3v10l-2 3v20l2 3H3l3-5V36l-4-3zm8 22h4v-6l-2-2-2 2z"/>
+  <use href="#tower" transform="translate(64) scale(-1 1)"/>
+  <path d="M1 58h24v3H1zm38 0h24v3H39z"/>
+</svg>

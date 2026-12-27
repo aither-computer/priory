@@ -1,0 +1,19 @@
+Priory CI portability fixture, 2026-12-22 (UTC). Not model performance.
+Intel Core Ultra 9 275HX, WSL2 Linux, x86_64-unknown-linux-gnu
+rustc 1.103.0-nightly (bd0fb336e 2026-12-21), LLVM 23.1.8
+codspeed-divan-compat 6.1.0, local wall time, 4096 inputs per batch
+
+devenv --profile benchmarks shell
+cd ci
+cargo bench --locked --bench portability
+
+Timer precision: 27 ns
+portability        fastest       │ slowest       │ median        │ mean          │ samples │ iters
+├─ checked_shapes  938.7 ns      │ 2.836 µs      │ 1.101 µs      │ 1.069 µs      │ 100     │ 100
+╰─ decode_rows     4.136 µs      │ 43.87 µs      │ 4.268 µs      │ 6.006 µs      │ 100     │ 100
+
+SHA-256 from the repository root:
+49a542cf1a91b0c75168c58457dd5d8de99dd0f2893e5f89769983976d8e5a5e  ci/portability.rs
+8a688d0e8d28076081ba9cd43e6ee8b27edafa44c5d06ee4b9ad382b3ab0fde7  ci/benches/portability.rs
+270ef53a7f1ba52daabeeb34d98a68746e633953bb2fbb2b6dd332750e5fb386  ci/Cargo.toml
+2ef8d867085493cc819ab6e8f93c94f4008268cbd0eae0c621915297b07ed70e  ci/Cargo.lock

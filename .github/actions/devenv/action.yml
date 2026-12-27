@@ -1,0 +1,25 @@
+name: Install Priory's devenv
+description: Install Nix and the devenv CLI from the repository's locked nixpkgs revision.
+runs:
+  using: composite
+  steps:
+    # Keep the checkout token out of nix.conf and the build environment.
+    - name: Install checksum-pinned Nix without GitHub credentials
+      shell: bash
+      working-directory: ${{ runner.temp }}
+      run: |
+        archive=nix-2.35.2-x86_64-linux
+        curl --fail --silent --show-error --location "https://releases.nixos.org/nix/nix-2.35.2/$archive.tar.xz" -o nix.tar.xz
+        echo "0c3960a9792331a22081c3c7a5d8465db9b17c50b3acdf18587fa4c6f2cb1158  nix.tar.xz" | sha256sum --check
+        tar -xf nix.tar.xz
+        sudo install -d -o "$(id -un)" /nix
+        "./$archive/install" --no-daemon --no-channel-add --no-modify-profile
+        echo "$HOME/.nix-profile/bin" >> "$GITHUB_PATH"
+        echo 'NIX_CONFIG=experimental-features = nix-command flakes' >> "$GITHUB_ENV"
+    - name: Install devenv
+      shell: bash
+      run: |
+        rev=$(jq -er '.nodes["nixpkgs-src"].locked.rev | select(test("^[0-9a-f]{40}$"))' devenv.lock)
+        path=$(nix build --no-link --print-out-paths "https://codeload.github.com/NixOS/nixpkgs/tar.gz/$rev#devenv")
+        "$path/bin/devenv" --version
+        echo "$path/bin" >> "$GITHUB_PATH"

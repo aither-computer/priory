@@ -1,0 +1,31 @@
+name: Factory work
+description: Propose a bounded packet, source review or factory change.
+title: "[Factory] "
+labels: [factory, "factory:blocked"]
+body:
+  - type: markdown
+    attributes:
+      value: "Start at [the queue](https://github.com/aither-computer/priory/issues/2). Proposals do not grant ownership. Use public, synthetic examples only."
+  - type: input
+    id: packet
+    attributes:
+      label: Capability or FAC ID, revision and stage
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Outcome, permitted paths and exclusions
+      description: Include the pinned base or source links, dependencies, blocking decisions and decision owner.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Evidence and stop conditions
+      description: Name the independent check, counterexample, performance impact, resource limits and replay instructions.
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: "Record claims and transfers in issue comments using the [handoff format](https://github.com/aither-computer/priory/issues/2). Never paste credentials or protected evidence."

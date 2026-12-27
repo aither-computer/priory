@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=https://www.coderabbit.ai/integrations/schema.v2.json
+reviews:
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+  auto_approvals:
+    enabled: true
+    approve_on_skipped_review: false
+    allow_author_approval: false
+  review_progress: true
+  fail_commit_status: true
+  path_instructions:
+    - path: "specs/**"
+      instructions: Check refinement claims, finite bounds, independent answers and negative controls. Never infer formal proof from a test.
+    - path: "ci/**"
+      instructions: Check target portability, matched work, measurement validity, memory usage and correctness before speed.
+    - path: ".github/**"
+      instructions: Treat the entire PR tree as untrusted. Flag secret access, excessive permissions, unpinned actions and any path to publishing or merging untrusted code.
