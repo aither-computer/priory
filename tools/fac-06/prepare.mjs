@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import {
   closeSync, constants, createReadStream, fstatSync, lstatSync, mkdirSync, mkdtempSync,
-  openSync, readdirSync, readFileSync, realpathSync, rmSync, statfsSync,
+  openSync, opendirSync, readdirSync, readFileSync, realpathSync, rmSync, statfsSync,
 } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,13 +27,16 @@ const GiB = 1024 ** 3;
 const caDigest = '81ffe9877138a9e9bee56e067479a5abd59c65cdbb310d830b13108e1afe4e33';
 const elapsed = start => Math.round(performance.now() - start);
 
+// Bypass the service supervisor's buffers: a group kill cannot run its
+// failure handler. systemd-run --pipe connects fd 2 to the outer bounded
+// capture. The last pipe is private bubblewrap status, never a diagnostic.
+export function guestStdio(fds) {
+  return ['pipe', 'pipe', 2, ...fds, 'pipe'];
+}
+
 function run(command, args, input, { fds = [], timeout = 120000, phase } = {}) {
-  const stdio = ['pipe', 'pipe', 'pipe', ...fds];
-  if (phase) {
-    // Append after the snapshot descriptors. Keep PIDs and namespace IDs private.
-    args.unshift('--json-status-fd', String(stdio.length));
-    stdio.push('pipe');
-  }
+  const stdio = phase ? guestStdio(fds) : ['pipe', 'pipe', 'pipe'];
+  if (phase) args.unshift('--json-status-fd', String(stdio.length - 1));
   const child = spawnSync(command, args, {
     encoding: 'utf8', input, stdio, maxBuffer: 1 << 20, timeout, killSignal: 'SIGKILL',
   });
@@ -41,7 +44,8 @@ function run(command, args, input, { fds = [], timeout = 120000, phase } = {}) {
     const exit = phase && child.output?.at(-1)?.match(/"exit-code"\s*:\s*(\d+)/)?.[1];
     const detail = phase ? ` (${phase}, guest exit ${exit ?? 'unreported'})` : '';
     const failure = child.error ?? Error(`${basename(command)} exited ${child.signal ?? child.status}`);
-    failure.message += `${detail}: ${child.stderr?.trim() ?? ''}`;
+    failure.message += detail;
+    if (child.stderr?.trim()) failure.message += `: ${child.stderr.trim()}`;
     throw failure;
   }
   return child.stdout;
@@ -144,18 +148,50 @@ function privateTmpfs(path) {
   }
 }
 
-async function setup(mode, packet, directory) {
-  const [, group] = readFileSync('/proc/self/cgroup', 'utf8').match(/^0::(\/.*)$/m);
-  const control = name => Number(readFileSync(`/sys/fs/cgroup${group}/${name}`, 'utf8'));
+// Validate the aggregate before runtime inspection or the first guest. A
+// bounded scan rejects even an arbitrarily large directory at its fifth entry.
+export function packetPlan(mode, packet, directory) {
+  if (packet !== 'all') return [packet];
+  const ids = ['Q1', 'Q2', 'Q3', 'Q4'];
+  if (mode === 'fetch') {
+    mkdirSync(directory, { mode: 0o700 });
+    return ids;
+  }
+  const missing = new Set(ids);
+  const root = opendirSync(directory, { bufferSize: 1 });
+  try {
+    for (let entry; (entry = root.readSync()) !== null;) {
+      if (!entry.isDirectory() || !missing.delete(entry.name)) throw Error('unexpected aggregate entry');
+    }
+    if (missing.size) throw Error('missing packet directory');
+  } finally {
+    root.closeSync();
+  }
+  return ids;
+}
+
+// A user manager can accept CPUQuota without a delegated CPU controller.
+// cpu.max is quota and period in microseconds, not a CPU affinity mask.
+export function setupControls(directory) {
+  const read = name => readFileSync(join(directory, name), 'utf8').trim();
+  const cpu = /^([1-9][0-9]*)[ \t]+([1-9][0-9]*)$/.exec(read('cpu.max'));
+  if (!cpu || cpu[1] !== cpu[2]) throw Error('need a one-CPU setup quota');
+  const control = name => Number(read(name));
   if (control('memory.max') !== 4 * GiB || control('memory.swap.max') !== 0
       || control('pids.max') !== 128) throw Error('setup cgroup limits missing');
+  return control;
+}
+
+async function setup(mode, packet, directory) {
+  const [, group] = readFileSync('/proc/self/cgroup', 'utf8').match(/^0::(\/.*)$/m);
+  const control = setupControls(join('/sys/fs/cgroup', group));
   privateTmpfs(process.env.HOME);
   privateTmpfs(mode === 'fetch' ? dirname(directory) : directory);
-  if (packet === 'all' && mode === 'fetch') mkdirSync(directory, { mode: 0o700 });
+  const packets = packetPlan(mode, packet, directory);
   const runtime = verifyRuntime();
   let transferBytes = 0;
   const receipts = [];
-  for (const id of packet === 'all' ? ['Q1', 'Q2', 'Q3', 'Q4'] : [packet]) {
+  for (const id of packets) {
     const start = performance.now();
     const dest = packet === 'all' ? join(directory, id) : directory;
     const files = table('artifacts.tsv').filter(row => row.packets.includes(id[1]));
@@ -182,29 +218,32 @@ async function setup(mode, packet, directory) {
   };
 }
 
-const [mode, packet, destination, ...rest] = process.argv.slice(2);
-if (!['fetch', 'verify'].includes(mode) || !/^(Q[1-4]|all)$/.test(packet) || !destination || rest.length) {
-  throw Error('usage: node prepare.mjs fetch|verify Q1|Q2|Q3|Q4|all PRIVATE_DIRECTORY');
-}
-const directory = resolve(destination);
-if (process.env.FAC06_SERVICE === '1') {
-  console.log(JSON.stringify(await setup(mode, packet, directory)));
-} else {
-  const start = performance.now();
-  const home = mkdtempSync('/tmp/fac06-home-');
-  try {
-    const result = run('/usr/sbin/systemd-run', [
-      '--user', '--quiet', '--pipe', '--wait', '--collect', '--service-type=exec', '--expand-environment=no',
-      '-p', 'WorkingDirectory=/', '-p', 'CPUQuota=100%', '-p', 'TasksMax=128', '-p', 'MemoryMax=4G',
-      '-p', 'MemorySwapMax=0', '-p', 'OOMPolicy=kill', '-p', 'NoNewPrivileges=yes', '-p', 'LimitCORE=0',
-      '-p', 'RuntimeMaxSec=1200s', '-p', 'KillMode=control-group', '-p', 'KillSignal=SIGKILL',
-      '/usr/bin/env', '-i', `HOME=${home}`, `TMPDIR=${home}`, 'FAC06_SERVICE=1',
-      'PATH=/nix/var/nix/profiles/default/bin:/usr/bin', 'NIX_CONFIG=experimental-features = nix-command',
-      `SSL_CERT_FILE=${realpathSync(process.env.SSL_CERT_FILE)}`,
-      realpathSync(process.execPath), import.meta.filename, mode, packet, directory,
-    ], '', { timeout: 1210000 });
-    console.log(JSON.stringify({ ...JSON.parse(result), wallMs: elapsed(start), receiptBytes: Buffer.byteLength(result) }));
-  } finally {
-    rmSync(home, { recursive: true, force: true });
+if (typeof import.meta.main !== 'boolean') throw Error('need the pinned Node runtime');
+if (import.meta.main) {
+  const [mode, packet, destination, ...rest] = process.argv.slice(2);
+  if (!['fetch', 'verify'].includes(mode) || !/^(Q[1-4]|all)$/.test(packet) || !destination || rest.length) {
+    throw Error('usage: node prepare.mjs fetch|verify Q1|Q2|Q3|Q4|all PRIVATE_DIRECTORY');
+  }
+  const directory = resolve(destination);
+  if (process.env.FAC06_SERVICE === '1') {
+    console.log(JSON.stringify(await setup(mode, packet, directory)));
+  } else {
+    const start = performance.now();
+    const home = mkdtempSync('/tmp/fac06-home-');
+    try {
+      const result = run('/usr/sbin/systemd-run', [
+        '--user', '--quiet', '--pipe', '--wait', '--collect', '--service-type=exec', '--expand-environment=no',
+        '-p', 'WorkingDirectory=/', '-p', 'CPUQuota=100%', '-p', 'TasksMax=128', '-p', 'MemoryMax=4G',
+        '-p', 'MemorySwapMax=0', '-p', 'OOMPolicy=kill', '-p', 'NoNewPrivileges=yes', '-p', 'LimitCORE=0',
+        '-p', 'RuntimeMaxSec=1200s', '-p', 'KillMode=control-group', '-p', 'KillSignal=SIGKILL',
+        '/usr/bin/env', '-i', `HOME=${home}`, `TMPDIR=${home}`, 'FAC06_SERVICE=1',
+        'PATH=/nix/var/nix/profiles/default/bin:/usr/bin', 'NIX_CONFIG=experimental-features = nix-command',
+        `SSL_CERT_FILE=${realpathSync(process.env.SSL_CERT_FILE)}`,
+        realpathSync(process.execPath), import.meta.filename, mode, packet, directory,
+      ], '', { timeout: 1210000 });
+      console.log(JSON.stringify({ ...JSON.parse(result), wallMs: elapsed(start), receiptBytes: Buffer.byteLength(result) }));
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
   }
 }

@@ -50,7 +50,7 @@ function probe(runtime) {
 // Classic seccomp BPF, Linux x86-64 only. Load after bwrap has made the namespaces.
 // Deny socket creation (including vsock), affinity changes and io_uring's alternate
 // submission path. The only inherited channels are stdio to the trusted monitor.
-function filter() {
+export function filter() {
   const instructions = [];
   function emit(op, yes, no, value) {
     const ins = Buffer.alloc(8);
@@ -66,7 +66,7 @@ function filter() {
   emit(0x20, 0, 0, 0); // seccomp_data.nr
   emit(0x35, 0, 1, 0x40000000); // exclude x32 syscall numbers
   emit(0x06, 0, 0, 0x80000000);
-  for (const nr of [41, 203, 425, 426, 427]) {
+  for (const nr of [41, 53, 203, 425, 426, 427]) {
     emit(0x15, 0, 1, nr);
     emit(0x06, 0, 0, 0x50001); // ERRNO | EPERM
   }
