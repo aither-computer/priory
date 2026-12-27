@@ -72,7 +72,7 @@ Replay the [bounded checks](#replaying-the-specifications) separately, following
 
 ### F1 review
 
-**Maintainer decision pending.** Reconcile by packet, intended revision and report ID. A correct rejection counts as a pass. An incomplete report does not establish a behavioral defect.
+**[F1 accepted](https://github.com/aither-computer/priory/issues/14#issuecomment-7979159496)** for the manual procedure at [the pinned revision](https://github.com/aither-computer/priory/tree/d10ab17e06cb7f40df6f5db4d3d5e38af509ac63bbfb79d9851a208983f22450/specs), including both addenda. Reconcile by packet, intended revision and report ID. A correct rejection counts as a pass. An incomplete report does not establish a behavioral defect.
 
 | Locked record | Pass | Behavior mismatch | Insufficient evidence |
 | --- | ---: | ---: | ---: |
@@ -86,7 +86,7 @@ Replay the [bounded checks](#replaying-the-specifications) separately, following
 
 The original Q1 could miss independently corrupted batch values and rank-based scoring. The original Q4 included repeated validation, not a repeated update. Keep both addenda alongside the original reports. See the [bounded replay receipt](https://github.com/aither-computer/priory/pull/1#issuecomment-7964235320) for the original models. The records demonstrate discrimination of submitted observations, not that a program reports its real execution. Neither the public cases nor the second AI readings enforce grader isolation.
 
-Recommendation: accept only the hand-grading procedure for these cases. Record acceptance, requested revisions or rejection against the precise packet set in [#14](https://github.com/aither-computer/priory/issues/14). [A tool assignment](../PLAN.md#7-qualifying-the-factory) is a separate decision after F1. The [S0 source review](Coverage.md) remains open.
+The maintainer [accepted F2](https://github.com/aither-computer/priory/issues/7#issuecomment-7999736359) only for the [offline evaluator](../tools/fac-05/README.md) on the public decks. That decision does not cover protected grading or upstream parity. The [FAC-06 reference preflight](../tools/fac-06/README.md) [verified staged artifacts](https://github.com/aither-computer/priory/issues/8#issuecomment-7999938935) without installing, importing or running the upstream packages. Independent reference generation (F3) and the [S0 source review](Coverage.md) remain open.
 
 ## First checkable contracts
 
@@ -145,15 +145,73 @@ For deployment, specify checked fixed-width fields and byte order, shape and buf
 
 ### Replaying the specifications
 
-Run `devenv shell` at the repository root to provision Java, GNU coreutils and `$TLA_JAR`. Alternatively, install Java, `timeout` and `mktemp` (GNU coreutils), and set `TLA_JAR` to the absolute path of `tla2tools.jar` from [TLA+ tools v1.8.0](https://github.com/tlaplus/tlaplus/releases/tag/v1.8.0), SHA-256 `b6cd3c359d6b9f5ee8af6699fb8e0e87606cbbff644954fbe79fd8f4b68da6f7`. From the repository root, copy the pair into a temporary directory. Substitute the model name for other cases. Require the expected invariant failure for a negative control, not merely a nonzero exit.
+Run `devenv --profile site shell` at the repository root to provision Java, GNU coreutils and `$TLA_JAR` without the Rust toolchain. Alternatively, install JDK 21 and GNU coreutils, then set `TLA_JAR` to the absolute path of the [commit-pinned checker](https://raw.githubusercontent.com/tlaplus/vscode-tlaplus/96ad1f0b73619c56909928f4e1c2d7437060b8b3/tools/tla2tools.jar). No editor extension is required. Verify SHA-256 **before** execution; stop on any difference. In a shell at the repository root, define this helper. Each call copies a model and configuration into fresh scratch. Use the model name without a suffix. Stop on an unexpected result.
 
 ```sh
-work=$(mktemp -d)
-cp specs/Pipeline.tla specs/Pipeline.cfg "$work/"
-(cd "$work" && timeout 60s java -Xmx512m -cp "$TLA_JAR" tlc2.TLC -workers 1 -config Pipeline.cfg Pipeline.tla)
+check_tlc() (
+  model=$1
+  expected=${2:-0}
+  source_dir=${3:-specs}
+  printf '%s  %s\n' c953c663948041f6b198935952233aacc09bef81784c929acb26eae07bedc72c "$TLA_JAR" | sha256sum -c - || exit 1
+  work=$(mktemp -d) || exit 1
+  trap 'rm -rf -- "$work"' EXIT
+  cp "$source_dir/$model.tla" "$source_dir/$model.cfg" "$work/" || exit 1
+  if [ "$expected" = 12 ]; then
+    [ "$model" = Pipeline ] || exit 1
+    sed 's/Scale(Train(f))/Scale(Input)/' "$source_dir/Pipeline.tla" > "$work/Pipeline.tla" || exit 1
+  fi
+  if (cd "$work" && timeout -k 1s 60s java -Djava.io.tmpdir="$PWD" -Xmx512m -cp "$TLA_JAR" tlc2.TLC -workers 1 -seed 42 -fp 0 -config "$model.cfg" "$model.tla") > "$work/log" 2>&1; then
+    status=0
+  else
+    status=$?
+  fi
+  cat "$work/log" || exit 1
+  [ "$status" = "$expected" ] || exit 1
+  case "$expected" in
+    0) grep -Fq 'No error has been found' "$work/log" ;;
+    12) grep -Fq 'Invariant FitIsolation is violated' "$work/log" ;;
+    13) grep -Fq 'Temporal properties were violated' "$work/log" &&
+        grep -Fq 'Back to state 1:' "$work/log" &&
+        [ "$(awk '/^x = / {printf "%s", $3}' "$work/log")" = 01 ] &&
+        ! grep -Fq 'Stuttering' "$work/log" ;;
+    *) exit 1 ;;
+  esac
+)
+check_tlc Pipeline && check_tlc Pipeline 12
 ```
 
-For the Q1 negative control, in the **temporary** `Pipeline.tla` only, replace `Scale(Train(f))` in `FitScaler` with `Scale(Input)` and repeat the last command. Expect `FitIsolation` to fail on a learned scaler. Delete the disposable directory afterwards. Never weaken the invariant to accept a failed run.
+The second invocation replaces `Scale(Train(f))` with `Scale(Input)` only in the temporary copy. It requires `FitIsolation` to fail on a learned scaler. The helper checks the actual TLC exit and diagnostic before returning success for an expected negative control. Never weaken the invariant to accept a failed run.
+
+#### Checker transition and discriminating controls
+
+[Incident #21](https://github.com/aither-computer/priory/issues/21): the old `v1.8.0` URL stopped serving SHA-256 `b6cd3c359d6b9f5ee8af6699fb8e0e87606cbbff644954fbe79fd8f4b68da6f7`. Do not fetch by that tag or relabel historical results. The replacement is an earlier build tracked in the TLA+ project's [verified repository commit](https://github.com/tlaplus/vscode-tlaplus/commit/96ad1f0b73619c56909928f4e1c2d7437060b8b3). Its manifest identifies [checker source](https://github.com/tlaplus/tlaplus/commit/30a4862fef489d2cd4a29096541cc35727d60897); that is not independent build attestation.
+
+On the eight unchanged configurations both checkers completed with no error and the following counts (generated / distinct / depth). This comparison is bounded evidence only, not a proof of checker equivalence or Rust correctness.
+
+| Model | Counts |
+| --- | --- |
+| Effects | 258 / 234 / 27 |
+| FoldPlan | 388 / 260 / 3 |
+| MergeCheck | 17 / 12 / 3 |
+| Metrics | 208 / 160 / 8 |
+| Pipeline | 244 / 156 / 9 |
+| Posterior | 19,684 / 11,264 / 13 |
+| RefitScore | 440 / 360 / 5 |
+| Training | 18 / 15 / 9 |
+
+The leakage mutation above must exit 12 for `FitIsolation`. Also exercise liveness in scratch only: in a new directory `cycle=$(mktemp -d)`, save the following as `Cycle.tla` and write `SPECIFICATION Spec` and `PROPERTY ReachOne` on separate lines in `Cycle.cfg`. Run `check_tlc Cycle 0 "$cycle"`. Require success (3 / 2 / 2). Change **only** the configured property to `ReachTwo` and run `check_tlc Cycle 13 "$cycle"` with the pinned replacement. Remove the temporary fixture directory afterwards. Weak fairness rules out stuttering forever at a single state. Require exit 13, a temporal violation and the loop `0 → 1 → 0` (back to state 1), not just a nonzero status. The old checker names `ReachTwo` in the diagnostic; the replacement reports a generic temporal violation. Keep one property per control so the configuration identifies it.
+
+```tla
+---- MODULE Cycle ----
+VARIABLE x
+Init == x = 0
+Next == \/ /\ x = 0 /\ x' = 1
+        \/ /\ x = 1 /\ x' = 0
+Spec == Init /\ [][Next]_x /\ WF_x(Next)
+ReachOne == <>(x = 1)
+ReachTwo == <>(x = 2)
+====
+```
 
 ## Next semantic review, before product implementation
 
