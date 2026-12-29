@@ -1,6 +1,6 @@
 # Training: resume the experiment, not just the weights
 
-First-pass proposal for **Q4** in [PLAN.md](../PLAN.md). The three primary references answer different questions: who advances training, which samples were consumed, and how measurements accumulate. [Training.tla](Training.tla) and [Training.cfg](Training.cfg) cover only the first question for two one-batch epochs. The arithmetic is hand-derived, not a claim about an executed upstream run.
+First-pass proposal for **Q4** in [PLAN.md](../PLAN.md). The three primary references answer different questions: who advances training, which samples were consumed, and how measurements accumulate. [Training.qnt](Training.qnt) covers only the first question for two one-batch epochs. The arithmetic is hand-derived, not a claim about an executed upstream run.
 
 ## Checkout decisions
 
@@ -40,12 +40,23 @@ Use automatic optimization, one CPU weight, one row `(x=2, y=1)` per epoch, no s
 Weights, gradients and velocity are integers in hundredths; losses are in ten-thousandths. `Batch` computes the pre-update loss and gradient. `Optimize` commits the new velocity, weight and step together. `Validate` appends the post-update loss. At the first epoch boundary there are three alternatives:
 
 1. `ContinueRun` proceeds directly to batch 2.
-2. `Interrupt("full")` saves and clears live state. `Restore` must recover `(step=1, w=20, v=-200, valid=<<1800>>)` before batch 2. The external `events` sequence survives but never supplies inputs to the next step.
-3. `Interrupt("weights")` retains only weight and progress metadata. `Reject` must stop before any mutation of fresh training state or additional batch. A faulty restore that invents zero momentum would reach `0.32`, not `0.42`; `Progress` catches the missing velocity at restore, before the wrong update.
+2. `Interrupt` with a `Full` image saves and clears live state. `Restore` must recover `(step=1, w=20, v=-200, valid=[1800])` before batch 2. The external `events` sequence survives but never supplies inputs to the next step.
+3. `Interrupt` with a `Weights` image retains only weight and progress metadata. `Reject` must stop before any mutation of fresh training state or additional batch. A faulty restore that invents zero momentum would reach `0.32`, not `0.42`; `Progress` catches the missing velocity at restore, before the wrong update.
 
 `Ordered` compares every trace prefix with the six hand-worked events, including step identities. `Progress` checks independent live state against completed updates and validations, so a duplicate validation cannot hide behind a correct last weight. `ExactScale` checks divisibility and cleared gradients. `CheckpointIntegrity` checks the full image and the rejection path. Under weak fairness of `Next`, `Terminates` requires completion or explicit rejection; only terminal states have an explicit idle transition. Administrative interrupts and restores are not logical training events. No claim of bitwise floating-point equality follows.
 
-## Python to TLA+ to Rust and Lean
+### Replay and controls
+
+Use [the replay helper](README.md#replaying-the-specifications) to run `check_quint Training` (15 distinct states, depth 9). The longest path takes eight moves: six logical events, one interrupt and one restore. For each control run `check_quint Training edit` on a fresh copy and check the named predicate, not just the exit status.
+
+| Fault | Change in the scratch module | First failure |
+| --- | --- | --- |
+| Count a batch as an update | In `Batch`, add `live: { ...s.live, step: s.live.step + 1 }` to the returned state. | `Progress` at batch 1 |
+| Validate the initial weight | In `Validate`, replace `Loss(s.live.w)` with `Loss(0)`. | `Ordered` at validation 1 |
+| Lose momentum on restart | In `Restore`, replace `live: data` with `live: { ...data, v: 0 }`. | `Progress` on full restore |
+| Load weights before rejecting | In `Reject`, add `live: { ...Fresh, w: 20 }` to the returned state. | `Progress` at rejection |
+
+## Python to Quint to Rust and Lean
 
 Public anchor: `lightning-ai/pytorch-lightning/src/lightning/pytorch/trainer/trainer.py` `Trainer.fit` and `Trainer.save_checkpoint`. In the table, `src/` and `tests/` are relative to `research/lightning-ai/pytorch-lightning/`. Use one proposed additive `training` feature in **`priory`**. The names below are internal module boundaries, not more packages. Reuse shared row identities and metric reducers; enabling a neural backend must not change the CPU contract or require a platform connection.
 

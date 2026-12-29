@@ -63,7 +63,7 @@ page('/docs/', 'Documentation', 'The design of Priory, its planned Cargo feature
 <a href="#start">Introduction</a><a href="#features">Planned features</a><a href="#platforms">Planned platforms</a><a href="#verification">Verification</a><a href="#run">Run a model</a></aside>
 <article class="article"><h1 id="start">About Priory</h1>
 <p class="lede">Priory is a Rust machine learning library in development. We are specifying how it should behave before writing the implementation.</p>
-<p class="note">The first planned release is <code>priory 0.0.1</code>. There is no Rust release to install yet. You can explore ${examples.length} worked examples today and check the accompanying specifications with TLC.</p>
+<p class="note">The first planned release is <code>priory 0.0.1</code>. There is no Rust release to install yet. You can explore ${examples.length} worked examples today and check the accompanying specifications with Quint.</p>
 <p>Priory’s original work is available under the <a href="https://opensource.org/license/mit">MIT License</a> or <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>, at your option. Third-party materials keep their own terms.</p>
 <h2 id="features">One crate, optional features</h2>
 <p>The base will cover row identity, splits, estimator interfaces and shared metrics. We’re designing it for <code>no_std</code> inference without a heap. Optional <code>alloc</code> and <code>std</code> features will add owned buffers and host services. Training dependencies should stay off devices that only need prediction.</p>
@@ -80,7 +80,7 @@ page('/docs/', 'Documentation', 'The design of Priory, its planned Cargo feature
 <p>Our pull request checks compile a small, standalone Rust test for each target. We use Miri to interpret the test with the target’s memory layout, including 32-bit sizes and big-endian data. That doesn’t establish that a Priory application links or runs on a device. Hardware tests, formal proofs and optional backends need separate evidence.</p>
 <p>Correctness and formal verification come first. Performance comes next in every design decision. See <a href="/benchmarks/">how we measure work</a> without trading away accuracy.</p>
 <h2 id="verification">What verification means</h2>
-<p>A TLA+ specification describes states, the transitions between them and the conditions that must hold. TLC checks those conditions for a finite configuration. For example, the <a href="/examples/resume-training/">training model</a> asks whether a resumed experiment takes the same steps as an uninterrupted one.</p>
+<p>A Quint specification describes states, the transitions between them and the conditions that must hold. We enumerate every reachable state in a small, fixed problem and check those conditions at each step. For example, the <a href="/examples/resume-training/">training model</a> asks whether a resumed experiment takes the same steps as an uninterrupted one.</p>
 <p>Our plan is to use <a href="https://github.com/google/anneal">Anneal</a> and Lean 4 to verify the Rust implementation against the contracts. Checking a finite model does not prove Rust correctness, the accuracy of an external numerical kernel or the convergence of a sampler.</p>
 <p>Rust is the planned reference implementation. The mathematical contracts define the results and errors, independently of Rust syntax or data layout. Our <a href="/examples/merge-scores/">scoring example</a> gives the same inputs and expected observations to any implementation. Each needs its own evidence.</p>
 <h3>What has to match across languages?</h3>
@@ -90,25 +90,24 @@ page('/docs/', 'Documentation', 'The design of Priory, its planned Cargo feature
 <li>In <a href="/examples/resume-training/">training</a>, the same final weight cannot excuse an extra optimizer step.</li></ul>
 <p>We plan to use <strong>property-based testing</strong>. In the <a href="/examples/train-test-leakage/">pipeline example</a>, change a held-out value from 8 to 800. The prediction for that row may change, but the scaler fitted on the training rows must stay the same. We’ll generate variations, reduce failures to small examples and keep them as regression tests. Finding one counterexample disproves a rule; passing many examples doesn’t prove it.</p>
 <h2 id="run">Run a model</h2>
-<p>Install JDK 21 and GNU coreutils, then download the <a href="https://raw.githubusercontent.com/tlaplus/vscode-tlaplus/96ad1f0b73619c56909928f4e1c2d7437060b8b3/tools/tla2tools.jar">pinned TLA+ checker</a> as <code>tla2tools.jar</code>. Before running it, verify that its SHA-256 is <code>c953c663948041f6b198935952233aacc09bef81784c929acb26eae07bedc72c</code>. Stop if it differs. Save the <a href="/specs/Pipeline.tla" download>Pipeline model</a> and its <a href="/specs/Pipeline.cfg" download>configuration</a> in the same directory as the JAR. Run:</p>
-<pre><code>echo 'c953c663948041f6b198935952233aacc09bef81784c929acb26eae07bedc72c  tla2tools.jar' | sha256sum -c - &amp;&amp;
-timeout -k 1s 60s java -Xmx512m -cp tla2tools.jar tlc2.TLC -workers 1 -seed 42 -fp 0 -config Pipeline.cfg Pipeline.tla</code></pre>
-<p>TLC should finish without an invariant violation. To see the check catch leakage, make a local copy and replace <code>Scale(Train(f))</code> with <code>Scale(Input)</code> in the <code>FitScaler</code> action. Running it again should report a violation of <code>FitIsolation</code>.</p>
+<p>Use <a href="https://quint-lang.org/">Quint</a> 0.35.0 with its Rust evaluator 0.8.0 and GNU coreutils. Our <a href="${repo}#pick-up-the-factory-on-another-machine">development environment</a> pins these tools. Save <a href="/specs/Pipeline.qnt" download>Pipeline.qnt</a> and <a href="/specs/Finite.qnt" download>Finite.qnt</a> together in a fresh directory. From that directory, run:</p>
+<pre><code>timeout -k 1s 120s quint test Pipeline.qnt --backend=rust --max-samples=1 --verbosity=3 --match='^exhaustiveTest$'</code></pre>
+<p>Look for a passing <code>exhaustiveTest</code>, 156 distinct states and depth 9. One test explores the entire bounded graph, not one random path. Other examples declare their own counts and depths in <code>exhaustiveTest</code>.</p>
+<p>To see the check catch leakage, edit a disposable copy. In <code>FitScaler</code>, replace <code>Scale(s, Train(s, f))</code> with <code>Scale(s, Input)</code>. Running it again should report a violation of <code>FitIsolation</code>.</p>
 <div class="actions">${link('/examples/','See all examples','button')}</div></article></div>`);
-
 function collection(section, label, intro, items) {
   const base = `/${section}/`;
   const entries = items.map(item => {
     const href = `${base}${item.slug}/`;
     const category = item.model ? item.area : date(item);
-    const downloads = item.model ? `<h2>Check the specification</h2><p>Download both files, then follow the <a href="/docs/#run">TLC instructions</a> using <code>${item.model}</code> as the model name.</p>
-      <div class="actions">${['tla','cfg'].map(ext => `<a class="text-link" download href="/specs/${item.model}.${ext}">${item.model}.${ext} ↓</a>`).join('')}</div>` : '';
+    const downloads = item.model ? `<h2>Check the specification</h2><p>Download both files, then follow the <a href="/docs/#run">Quint instructions</a> using <code>${item.model}</code> as the model name.</p>
+      <div class="actions">${[item.model,'Finite'].map(name => `<a class="text-link" download href="/specs/${name}.qnt">${name}.qnt ↓</a>`).join('')}</div>` : '';
     page(href, item.title, item.summary, `<article class="article">${meta(category)}<h1>${item.title}</h1><p class="lede">${item.summary}</p>${rule}${item.body}${downloads}<div class="actions">${link(base, item.model?'All examples':'All posts')}</div></article>`);
     return `<a class="entry" href="${href}"><div class="meta">${category}</div><div><h2>${item.title}</h2><p>${item.summary}</p></div>${arrow}</a>`;
   });
   page(base, label, intro, `<div class="intro"><h1>${label}</h1><p>${intro}</p></div>${rule}<div class="entries">${entries.join('')}</div>`);
 }
-collection('examples', 'Worked examples', 'Small, hand-worked problems with downloadable TLA+ models. Each one catches a different way a plausible answer can be wrong.', examples);
+collection('examples', 'Worked examples', 'Small, hand-worked problems with downloadable Quint models. Each one catches a different way a plausible answer can be wrong.', examples);
 collection('blog', 'Blog', 'Essays on statistics, machine learning and the mathematics behind Priory.', posts);
 page('/benchmarks/', 'Benchmarks', 'What Priory measures, how to reproduce the results and where the evidence stops.', `
 <article class="article">${meta('Performance · 22 Dec 2026')}<h1>Benchmarks</h1>
@@ -135,16 +134,14 @@ cargo bench --locked --bench portability</code></pre>
 page('/404.html','Page not found','Page not found.',`<div class="intro">${meta('404')}<h1>Page not found</h1><p>The page you’re looking for isn’t here. <a href="/">Return to Priory</a>.</p></div>`);
 
 // Publish an allowlist, never the research checkouts or repository root.
-const models = readdirSync('../specs').filter(file => file.endsWith('.tla')).map(file => file.slice(0,-4));
-if (models.sort().join() !== examples.map(e => e.model).sort().join()) throw new Error('Every TLA+ model needs a matching worked example.');
+const models = readdirSync('../specs').filter(file => file.endsWith('.qnt') && file !== 'Finite.qnt').map(file => file.slice(0,-4));
+if (models.sort().join() !== examples.map(e => e.model).sort().join()) throw new Error('Every Quint model needs a matching worked example.');
 rmSync(assets, { force: true, recursive: true });
 cpSync('assets', assets, { recursive: true });
 cpSync('../specs/ScoreMerge.tsv', join(assets, 'specs/ScoreMerge.tsv'));
-for (const model of models) {
-  for (const ext of ['tla','cfg']) {
-    const file = `specs/${model}.${ext}`;
-    cpSync(`../${file}`, join(assets,file));
-  }
+for (const model of ['Finite', ...models]) {
+  const file = `specs/${model}.qnt`;
+  cpSync(`../${file}`, join(assets,file));
 }
 for (const [path, html] of pages) {
   const file = join(assets,path,path.endsWith('/') ? 'index.html' : '');

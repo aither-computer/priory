@@ -1,6 +1,6 @@
 # S0 · Source coverage ledger
 
-**Revision 3 · [#6](https://github.com/aither-computer/priory/issues/6) · Open.** Every input has a review route. Only **79 of 8,681 paths** have a symbol trace here: 42 starting files and 37 additional paths. The other 8,602 have a review question but no symbol trace here. Even the 79 have open remainder. **Zero whole paths or exclusions signed off in this ledger.** No source may be retired on this evidence.
+**Revision 4 · [#6](https://github.com/aither-computer/priory/issues/6) · Open.** Every input has a review route. Only **79 of 8,681 paths** have a symbol trace here: 42 starting files and 37 additional paths. The other 8,602 have a review question but no symbol trace here. Even the 79 have open remainder. **Zero whole paths or exclusions signed off in this ledger.** No source may be retired on this evidence.
 
 [Revision 1](https://github.com/aither-computer/priory/blob/766a81745fcd77e318bdded98ecc49f0066f6a420ab9954bbac45b72dbeff2f2/specs/Coverage.md) remains the baseline. [Classical review](ClassicalReview.md) adds 25 paths and three separate bounded checks. Reopen C1–C3 and M1–M2 for these observations. No changes to the inventory, starting anchors, original five model pairs or locked qualification cases.
 
@@ -128,24 +128,24 @@ Reconciliation: split literal tabs retaining empty fields; check unique basename
 
 ## Model obligations
 
-These are **ledger-local IDs**, not new packets. The following pairs use SHA-256 over the raw `.tla` bytes immediately followed by the `.cfg` bytes, no separator. Count starting paths by `model_anchor`, not by research family. Metrics spans two checkouts. The five additions reuse existing claims without creating intake anchors. The rows in [traces.tsv](traces.tsv) give the precise call sites, tests and exceptions behind each ID. They are **static observations**, not release observations, runtime traces or test results.
+These are **ledger-local IDs**, not new packets. Revision 4 reopens all claims for the [native Quint migration](https://github.com/aither-computer/priory/issues/6#issuecomment-8196286775). Keep [revision 3](https://github.com/aither-computer/priory/blob/4e40824ae427b288677ccaa35ffc6b55f12e7060104c202af32404c9434be332/specs/Coverage.md) for historical pairs. Each digest below covers the raw module bytes. Every check also depends on [Finite.qnt](Finite.qnt), SHA-256 `39931d402fb2d0f52b63e0a5532af7e6fb5e7088bde48196e7b26d5baeac8ec8`. Count starting paths by `model_anchor`, not by research family. Metrics spans two checkouts. The five additions reuse existing claims without creating intake anchors. The rows in [traces.tsv](traces.tsv) give the precise call sites, tests and exceptions behind each ID. They are **static observations**, not release observations, runtime traces or test results.
 
-| Model | Claims | Anchors | Pair SHA-256 |
+| Model | Claims | Anchors | Module SHA-256 |
 | --- | --- | ---: | --- |
-| [Pipeline](Pipeline.tla) · [config](Pipeline.cfg) | C1–C3 | 7 | `5c2979338f268ba1ee67de8e8ad45d28ef1553194fcc181579f951ec0e08a124` |
-| [Posterior](Posterior.tla) · [config](Posterior.cfg) | P1–P3 | 7 | `5642acad8f3dee6793c71f8e47fc6a7aad7256304f933a5df43431b64ad370b6` |
-| [Effects](Effects.tla) · [config](Effects.cfg) | E1–E3 | 12 | `8aa78d19e1e951c98aca23ba641f155e7daaa83e708bee7612a14fd771c1f21b` |
-| [Training](Training.tla) · [config](Training.cfg) | T1–T3 | 8 | `67d09700ce3184e897dbddfeff8a2b956894e6fb641ddb195e4fafda51605806` |
-| [Metrics](Metrics.tla) · [config](Metrics.cfg) | M1–M2 | 8 | `0e64a25a46878cd85827c092058ecf2120ee2f49b3ff67aa6f56b6fc51dfa136` |
-| [FoldPlan](FoldPlan.tla) · [config](FoldPlan.cfg) | C1 | 0 | `d6369c8a0dd787d12218e79b64f7b4972947406435faac09794eb68641c767cc` |
-| [RowCommit](RowCommit.tla) · [config](RowCommit.cfg) | C1, C3 | 0 | `5a25ed04b78b11c87e8e3e5ccd4675102c59b17df07d206018fcf0a77b147b9d` |
-| [RefitScore](RefitScore.tla) · [config](RefitScore.cfg) | C2–C3 | 0 | `35ef4613915b91bc8048925404272f24c28cb64fe9d54487685803db5a5762ea` |
-| [MergeCheck](MergeCheck.tla) · [config](MergeCheck.cfg) | M1–M2 | 0 | `1c383ba86ddbe572b5bdb912e2bdbdd002729263f8c1018667628ac14fb815ea` |
-| [ScoreMerge](ScoreMerge.tla) · [config](ScoreMerge.cfg) | C3, M2 | 0 | `b3f0dc67e971436efc182808f7c6ae973c9069e03f95e925545b7deecaa6ffde` |
+| [Pipeline](Pipeline.qnt) | C1–C3 | 7 | `ea896784faa7235bfc81793e407e31f3a3aaa889fc48602ad7f7f54a47821a50` |
+| [Posterior](Posterior.qnt) | P1–P3 | 7 | `3124e5383f311232660dc44aea530fbd57eb627b46b976687b6f2c9e4c38b1e3` |
+| [Effects](Effects.qnt) | E1–E3 | 12 | `031dfa80a4eccf5a2c1994f72e6f09e67fa10e622b2f26e88e2852e26669af50` |
+| [Training](Training.qnt) | T1–T3 | 8 | `c1f94e85bcb771532202c72098ae1255f772d0a8607b1d6561e8807790a97f2d` |
+| [Metrics](Metrics.qnt) | M1–M2 | 8 | `199bc2838b88117cbaa66a4114041a6eda7c6b3212f3e3503b9e60a6e71cb917` |
+| [FoldPlan](FoldPlan.qnt) | C1 | 0 | `f636983835d4eaeb20df10f0552b5edf851949b0754907b218ccdc38b897797f` |
+| [RowCommit](RowCommit.qnt) | C1, C3 | 0 | `4f1600da1f4beffc1145a003ca43d78763c212c0bdc6628db7bf09662c01d574` |
+| [RefitScore](RefitScore.qnt) | C2–C3 | 0 | `ec171de3967cc3a8ffe159a4afdc224bbe55b216d17eaf4527c8834ad542171a` |
+| [MergeCheck](MergeCheck.qnt) | M1–M2 | 0 | `8ccf3e348469d68bfaaceeee5d7ca33e3313cfbe48ac057479c6ed903445cc64` |
+| [ScoreMerge](ScoreMerge.qnt) | C3, M2 | 0 | `870ccced924fd9d674b36d08143b2355a37c9a1ee19e43002bf27f64ae3e1cd0` |
 
 For each ID require a Lean relation from initial state through each named action, including error transitions and preserved observations. Prove the stated law beyond the finite bounds under explicit preconditions. Relate actual Rust MIR to that relation via Anneal, accounting for internal stutters, checked representations and progress separately. For deterministic outputs compare all defined observables including failure timing; preserve permitted interleavings and require both directions for any trace-equality claim. For stochastic paths distinguish supplied tape from equality in law. **No Rust symbols, proof receipts, accepted backend assumptions or performance figures yet.** Module names below identify proposed responsibilities, not APIs.
 
-Read each control as a required distinguishing case, not a reported TLC result. Use the linked configs and [replay procedure](README.md#replaying-the-specifications); record a specific failing predicate and shortest distinguishing prefix, not just a nonzero exit. Pipeline and Effects require `Returns`, Training `Terminates`, Metrics `Finishes`, under weak fairness of `Next`. Posterior is safety only. On paper, enumerate the stated finite classes; for wider generators follow the [property designs](README.md#property-designs), keep valid and invalid classes separate, preserve fault conditions when shrinking and retain original inputs, schedules and tapes.
+Read each control as a required distinguishing case, not a reported Quint result. Use the linked modules and [replay procedure](README.md#replaying-the-specifications); record a specific failing predicate and shortest distinguishing prefix, not just a nonzero exit. Pipeline and Effects require `Returns`, Training `Terminates`, Metrics `Finishes`, under weak fairness of `Next`. Posterior is safety only. On paper, enumerate the stated finite classes; for wider generators follow the [property designs](README.md#property-designs), keep valid and invalid classes separate, preserve fault conditions when shrinking and retain original inputs, schedules and tapes.
 
 ### Pipeline · C
 
@@ -167,7 +167,7 @@ Read each control as a required distinguishing case, not a reported TLC result. 
 
 | ID and hazard | Model and distinguishing property | Lean law → Rust refinement required |
 | --- | --- | --- |
-| P1 · density or derivative error | **No density action or TLC detector.** `Record` takes points, not gradients. Dropping the prior changes the score at 2 from −2 to 0; the score at 0 alone would miss it. | Prove by completing the square that the score is `4−3μ` and posterior mean/variance are `4/3, 1/3`. `bayes::model` must distinguish invalid support, missing derivative and numerical failure. Pin graph-rewrite behavior before translating exceptions or negative infinity. |
+| P1 · density or derivative error | **No density action or Quint detector.** `Record` takes points, not gradients. Dropping the prior changes the score at 2 from −2 to 0; the score at 0 alone would miss it. | Prove by completing the square that the score is `4−3μ` and posterior mean/variance are `4/3, 1/3`. `bayes::model` must distinguish invalid support, missing derivative and numerical failure. Pin graph-rewrite behavior before translating exceptions or negative infinity. |
 | P2 · tuning leakage | `Record`, `Publish` → `TraceShape`, `ExactPartition`. Flip save policy without changing raw points. Retained draw zero is raw iteration one, even if warmup has the same value. Put raw zero in posterior to break the identity. | For every complete chain prove ordered prefix/suffix separation, raw index = tune + draw and sample/statistic alignment. `bayes::trace` must check lengths and count arithmetic, not infer origin by value. Statistics alignment needs more evidence than this model. |
 | P3 · latent refresh or coupled noise | `Request`, `PredictPair` → `RequestOrder`, `JointPrediction`. A freeze/resample conflict rejects before output. For `mu3=5` and signs `(−1,+1)`, require `(2/3,8/3)`. Broadcast the first sign to violate row two. | Prove flatten/unflatten bijection for positive draw count and paired source identity. `bayes::predictive` must consume each assigned residual once. With independent centered unit noise independent of μ, prove marginal variance 4/3 and covariance 1/3. Fresh latent per row gives covariance zero despite correct marginals. |
 
@@ -215,7 +215,7 @@ These links connect **related observations**, not entire research revisions to r
 | Input and claims | Consumers to revisit | Outside bounded coverage |
 | --- | --- | --- |
 | [scikit-learn pin](CL-PIPELINE-001/reference.md) · C1–C3 | [Q1](CL-PIPELINE-001/README.md) and [independent batch/scatter extension](CL-PIPELINE-001/revision-2.md) | Extension uses a different held-out value; no new Pipeline states. |
-| [PyMC pin](QualificationReferences.md#q2) · P1–P3 | [Q2](BY-POSTERIOR-001/README.md); the Gaussian equation and observations in P1 also feed Q3 E3, not PyMC’s sampler implementation. | Analytic law and derivatives; consuming noise without publishing is not recorded by a rejected TLC state. |
+| [PyMC pin](QualificationReferences.md#q2) · P1–P3 | [Q2](BY-POSTERIOR-001/README.md); the Gaussian equation and observations in P1 also feed Q3 E3, not PyMC’s sampler implementation. | Analytic law and derivatives; consuming noise without publishing is not recorded by a rejected Quint state. |
 | [Pyro pin](QualificationReferences.md#q3) · E1–E3 | [Q3](VI-REPLAY-001/README.md), including P1 changes to the target | Provenance of an equal-valued redraw, general automatic differentiation. |
 | [Lightning pin](QualificationReferences.md#q4) · T1–T3 | [Q4](TR-RESUME-001/README.md), including checkpoint preflight | Binary persistence, device transfers and actual optimizer implementation. |
 | Shared reductions · M1–M2 | [Metrics example](README.md#cross-family-contract-merged-accuracy); `_average` changes require inspecting C3 and M2 separately. | No inference from count accuracy to validation loss, MSE or an empty result. |
@@ -226,5 +226,5 @@ For example, a changed Q2 prior invalidates both the analytic posterior answers 
 
 - **Pending on every route and ID:** a source reviewer checks pins, callers, aliases, hidden dispatch, tests and reachable errors. Record an exact group key or explicit member subset, pin and spans, observation or reason, affected IDs and residual unknowns. Add newly discovered sources outside the patterns rather than silently treating them as dependencies already covered.
 - **Independent decision required:** attach reviewer, role, immutable review link, exact ledger and input revision, counterexample and outcome. Resolve a member as mapped, equivalent (name the accepted case and justify both directions including failures), Aither handoff (scope, receiver and retained scientific checks), or excluded (reason, owner, dependent search). A partial symbol trace cannot decide an entire file. Record dissent and remaining gaps. No independent disposition or human acceptance is recorded here.
-- **Reopen on drift:** preserve old records; compare memberships, changed pins, signatures, defaults, tests, oracles, models and configs. Reopen every affected ID in both directions, including shared helpers, aliases and downstream consumers. An added path, unexpected lane, duplicate key, missing input or stale review blocks closure; do not inherit a verdict from neighboring paths.
+- **Reopen on drift:** preserve old records; compare memberships, changed pins, signatures, defaults, tests, oracles, modules and shared checker. Reopen every affected ID in both directions, including shared helpers, aliases and downstream consumers. An added path, unexpected lane, duplicate key, missing input or stale review blocks closure; do not inherit a verdict from neighboring paths.
 - **Separate gates:** apply the [formal chain](../PLAN.md#the-formal-chain-is-mandatory), including nonvacuous witnesses, numerical and statistical policies, trusted calls and negative controls. Record actual target/feature combinations, conformance and proof receipts and [matched cost evidence](README.md#performance-evidence) only when authorized and obtained. No timing or allocation result follows from static tracing. [Retirement](README.md#source-tracing-and-retirement) additionally needs clean replay and a separate decision on exact paths. Neither S0 nor a tooling, product or deletion decision follows from these counts.

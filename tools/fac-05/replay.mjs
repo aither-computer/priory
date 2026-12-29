@@ -11,12 +11,12 @@ const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const decode = bytes => new TextDecoder('utf-8', { fatal: true }).decode(bytes);
 const addenda = [packets[0], packets[3]];
 const inputs = ['Charter.md', 'QualificationReferences.md', `${packets[0]}/reference.md`,
-  ...['Pipeline', 'Posterior', 'Effects', 'Training'].flatMap(m => [`${m}.tla`, `${m}.cfg`]),
+  'Finite.qnt', 'Pipeline.qnt', 'Posterior.qnt', 'Effects.qnt', 'Training.qnt',
   ...packets.flatMap(p => [`${p}/README.md`, `${p}/reports.md`]),
   ...addenda.map(p => `${p}/revision-2.md`)];
 const reviews = [...packets.map(p => `${p}/review.md`), ...addenda.map(p => `${p}/revision-2-review.md`)];
 const references = new URL('../../specs/', import.meta.url);
-const inputDigest = '05024a4fc9f578ea3fcb28de1e3a3e3b4b731f1c09f92315375dd98575893c34';
+const inputDigest = '0e36563c867d9104136773cb2e6aaa49285b442fc16855b0813588b73267d7d4';
 const reviewDigest = '3c16d559a3d0b5a5a104c0d4020e935f745003e8c4b32b4c11afb6da6eba37fd';
 
 class Refusal extends Error {

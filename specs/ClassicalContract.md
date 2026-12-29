@@ -2,7 +2,7 @@
 
 [Design C](https://github.com/aither-computer/priory/issues/12#issuecomment-8108168996) · [Source review](ClassicalReview.md) · [S0](Coverage.md) · [P0](../PLAN.md#p0--one-complete-classical-path)
 
-**Proposed contract, not an API or an admission decision.** A researcher wants out-of-fold predictions for every observation. A second consumer wants to use a fitted line, without carrying the training set or fitting another scaler. Both must see the same transformation, model and row identities. This design covers one dense real feature, one scalar response, an intercept, unit observation weights and ordinary complementary folds. It does not change [Q1](CL-PIPELINE-001/README.md) or its [addendum](CL-PIPELINE-001/revision-2.md) and makes no claim of a new TLC result, numerical guarantee or proof.
+**Proposed contract, not an API or an admission decision.** A researcher wants out-of-fold predictions for every observation. A second consumer wants to use a fitted line, without carrying the training set or fitting another scaler. Both must see the same transformation, model and row identities. This design covers one dense real feature, one scalar response, an intercept, unit observation weights and ordinary complementary folds. It does not change [Q1](CL-PIPELINE-001/README.md) or its [addendum](CL-PIPELINE-001/revision-2.md) and makes no claim of a new model-checking result, numerical guarantee or proof.
 
 ## What crosses each boundary
 
@@ -29,7 +29,7 @@ Proposed precedence for a **single operation**, not a universal ordering across 
 4. **Fit and predict privately.** Recompute every fitted quantity from the new view. For a prediction call on a fitted predictor, validate schema, nonempty request, distinct IDs and finite features before arithmetic. For out-of-fold prediction also require the prescribed test IDs and order. A malformed request injected *after* fit is not a split error. Other folds may have finished privately. For concurrent failures select the earliest failing fold by plan order, then that fold's first failing stage, not the fastest worker. Never publish a partial evaluation.
 5. **Score by identity.** After choosing a scope, require a nonempty batch and exactly one finite label per predicted ID, no extras. Preserve the original batches and fold association independently of scatter. Reordering label rows cannot change the exact score. A separate failed score call cannot retract already returned predictions; an evaluation that promises a score publishes nothing until the score succeeds.
 
-Construct a candidate before replacing the previous result. Rejected refit, prediction or evaluation leaves the previous fitted predictor, published outputs and any observable cached counts unchanged. A successful **replacement** must be observationally equivalent to a cold fit of the same data, regardless of prior fit. An incremental update would be a different operation. Discarding temporary work is allowed; retaining a partially updated fitted state is not. The existing [metric merge control](MergeCheck.tla) is not a proof for refitting.
+Construct a candidate before replacing the previous result. Rejected refit, prediction or evaluation leaves the previous fitted predictor, published outputs and any observable cached counts unchanged. A successful **replacement** must be observationally equivalent to a cold fit of the same data, regardless of prior fit. An incremental update would be a different operation. Discarding temporary work is allowed; retaining a partially updated fitted state is not. The existing [metric merge control](MergeCheck.qnt) is not a proof for refitting.
 
 **Small counterexamples.** With two IDs, the two folds `(train both, test none)` and `(train none, test both)` satisfy complement and exactly-once test coverage. Reject as a split, not as a solver failure. Two singleton complementary folds over the same two IDs are structurally valid but each has too few training rows. With four IDs and `x=(0,0,1,1)`, holding out each equal-valued pair in turn leaves both training views constant. Crossing the pairs instead can fit both. An invalid final split must outrank an earlier rank defect. To distinguish count-first from fold-first checking, use `x=(0,0,1)` and complementary training views `(first,second)` then `(third)`. Report the second fold’s count failure before the first fold’s rank failure. For failed refit, first fit `[10,14] → [21,29]`, then try `[5,5] → [1,2]`; after rejection the old predictor must still return `13` at `6` and retain its fit record. Repeat with a missing final response to exercise a different failure boundary.
 
@@ -157,7 +157,7 @@ Use F's `q` and integer decoding for both binary64 fields. For each matched pair
 | Equal-fold MSE for `K` selected folds | `q² (Σⱼ Lⱼ / nⱼ) / K` |
 | Separate global binary accuracy control | `(tp + tn) / (tp + tn + fp + fn)` |
 
-The accuracy control takes integer classes `0,1` on both sides, not probability thresholds. Apply the same identity and merge laws with four exact nonnegative counts. Retain the individual counts: at `2^54` rows one mistake and no mistakes can both report accuracy `1` after rounding. The [binary model](Metrics.tla) and [atomic merge example](MergeCheck.tla) do not prove the new membership or precision laws.
+The accuracy control takes integer classes `0,1` on both sides, not probability thresholds. Apply the same identity and merge laws with four exact nonnegative counts. Retain the individual counts: at `2^54` rows one mistake and no mistakes can both report accuracy `1` after rounding. The [binary model](Metrics.qnt) and [atomic merge example](MergeCheck.qnt) do not prove the new membership or precision laws.
 
 Round only the requested final ratio using F's nearest-even, gradual-underflow and overflow boundaries. A zero score is `+0`. Reject a requested score at or above `T`; do not reject an unrequested shard or fold just because its separate score would overflow. Equal-fold scoring requires the original fold denominators, not the number of shards. If both scores are requested, check pooled rows first, equal folds second, and publish together or not at all.
 
@@ -172,7 +172,7 @@ Round only the requested final ratio using F's nearest-even, gradual-underflow a
 
 ## Portable scoring contract H1
 
-[Decision](https://github.com/aither-computer/priory/issues/12#issuecomment-8188545513) · [reference policy](../PLAN.md#rust-as-the-reference-mathematics-as-the-contract) · [model](ScoreMerge.tla) · [configuration](ScoreMerge.cfg) · [public vectors](ScoreMerge.tsv). H1 is a finite instance of G, not a change to its precision policy. Its inputs are already validated, single-revision batches. The evidence must travel without a Rust API, integer layout or chosen execution schedule.
+[Decision](https://github.com/aither-computer/priory/issues/12#issuecomment-8188545513) · [reference policy](../PLAN.md#rust-as-the-reference-mathematics-as-the-contract) · [model](ScoreMerge.qnt) · [public vectors](ScoreMerge.tsv). H1 is a finite instance of G, not a change to its precision policy. Its inputs are already validated, single-revision batches. The evidence must travel without a Rust API, integer layout or chosen execution schedule.
 
 ### Observable operations
 
@@ -187,45 +187,19 @@ A sequential fold and a parallel tree may compute the same disjoint sums differe
 H1 vectors are UTF-8, tab-separated with one header, LF lines and no quoting. The first field names the case. Commas separate predictions (exact decimal integers in row order), offers, replies and the two half ticks within their respective fields. **`label_order` concatenates single-digit IDs without separators**: `312` means labels for rows 3, 1, 2 in that order, not new targets. Each offer and `accepted` encode a set by increasing single digits, `-` for empty. `fold1_sse_n` and `fold2_sse_n` are literal pairs `sum/count` **without division**; `0/0` means no rows. The remaining fields after `final` are absent (`-`) on rejection. Otherwise compare the two exact ratios by cross multiplication with positive denominators.
 
 - **Model observation:** `half_ticks` is the pair of nearest-even integers for twice each exact ratio. `23/4` lands between ticks 11 and 12; `13/4` between 6 and 7. Choose 12 and 6 respectively. In the second batch both scores display as 6 ticks despite unequal exact values.
-- **Binary64 observation:** convert each exact ratio directly, never via the half ticks. The last two fields encode IEEE 754 bits as 16 hexadecimal digits, most significant first, without a host byte-order assumption. For `14/3`, the normalized significand is `14 × 2^50 / 3` before integer rounding. It rounds up. The other three ratios are dyadic. These fields exercise G, not the bounded TLC rounding operator.
+- **Binary64 observation:** convert each exact ratio directly, never via the half ticks. The last two fields encode IEEE 754 bits as 16 hexadecimal digits, most significant first, without a host byte-order assumption. For `14/3`, the normalized significand is `14 × 2^50 / 3` before integer rounding. It rounds up. The other three ratios are dyadic. These fields exercise G, not the bounded half-tick rounding operator.
 
 For replay, compute a direct ID-to-loss table independently of the implementation. At every prefix, scan the accepted IDs to reconstruct each fold pair; check replies, exact state, final status and the chosen observation profile. Retain input order and the first divergence when shrinking. In addition to the six examples, cross both batches, all six label orders and all `8³` offer sequences. Preserve both tie directions and cases where a rejected overlap contains a new ID.
 
 ### Bounded checks and limits
 
-Use the [pinned replay](README.md#replaying-the-specifications) with `check_tlc ScoreMerge` for the unmodified model. Require `AtomicOffers`, `ExactByID`, `Publication` and eventual `Returns` under weak fairness of `Next`. The membership oracle replays the offer prefix; independent fixed losses and hand-derived ratios check the reducer. The helper’s exit-12 mode is specific to Pipeline. For each ScoreMerge mutation require **exit 12 with the named invariant**:
+Use the [pinned replay](README.md#replaying-the-specifications) with `check_quint ScoreMerge` for the unmodified model. Require `AtomicOffers`, `ExactByID`, `Publication` and eventual `Returns` under weak fairness of `Next`. The membership oracle replays the offer prefix; independent fixed losses and hand-derived ratios check the reducer. Run `check_quint ScoreMerge edit` separately for each change below. Require an assertion failure naming the indicated invariant, not a graph-size mismatch, timeout or parser error.
 
 | Single change | First distinguishing observation |
 | --- | --- |
-| In `Loss`, read `Labels[r].value` instead of `Labels[j].value` | `ExactByID`: a permuted label order changes an accepted row’s loss. |
-| In `Offer`, replace `seen \cap s = {}` with `(s = {} \/ ~(s \subseteq seen))` | `AtomicOffers`: the empty offer still succeeds but a partial overlap admits new members. |
-| In `Report`, change `low % 2 = 1` to `low % 2 = 0` | `Publication`: a midpoint goes to the odd tick. |
-
-After the unmodified run passes, run this block from the repository root in the same site shell. Each control starts from the original source and removes its scratch directory on exit.
-
-```sh
-score_control() (
-  set -eu
-  printf '%s  %s\n' c953c663948041f6b198935952233aacc09bef81784c929acb26eae07bedc72c "$TLA_JAR" | sha256sum -c -
-  work=$(mktemp -d)
-  trap 'rm -rf -- "$work"' EXIT
-  cp specs/ScoreMerge.cfg "$work/"
-  sed "$2" specs/ScoreMerge.tla > "$work/ScoreMerge.tla"
-  cd "$work"
-  status=0
-  timeout -k 1s 60s java -Djava.io.tmpdir="$PWD" -Xmx512m -cp "$TLA_JAR" tlc2.TLC \
-    -workers 1 -seed 42 -fp 0 -config ScoreMerge.cfg ScoreMerge.tla > log 2>&1 || status=$?
-  cat log
-  test "$status" = 12
-  grep -Fq "Invariant $1 is violated" log
-)
-(
-  set -e
-  score_control ExactByID 's/Labels\[j\]\.value/Labels[r].value/'
-  score_control AtomicOffers 's#seen \\cap s = {}#(s = {} \\/ ~(s \\subseteq seen))#'
-  score_control Publication 's/low % 2 = 1/low % 2 = 0/'
-)
-```
+| In `Loss`, replace `labels.get(j).value` with `labels.get(r).value` | `ExactByID`: a permuted label order changes an accepted row’s loss. |
+| In `Offer`, replace `s.seen.intersect(ids) == Set()` with `ids == Set() or not(ids.subseteq(s.seen))` | `AtomicOffers`: the empty offer still succeeds but a partial overlap admits new members. |
+| In `Report`, change `low % 2 == 1` to `low % 2 == 0` | `Publication`: a midpoint goes to the odd tick. |
 
 The finite model assumes valid labels and fixed folds. It does not model G’s structural and numeric validation, binary64 rounding, arbitrary merge trees, cache storage or concurrent execution. Those require separate evidence. Neither a finite replay nor Rust agreement establishes a proof for another language.
 
@@ -233,8 +207,8 @@ The finite model assumes valid labels and fixed folds. It does not model G’s s
 
 | Claim to prove | Independent check or mutation | Boundary still open |
 | --- | --- | --- |
-| Exact complementary multiplicities imply a bijection from test slots to input IDs; inverse scatter preserves source fold and value. | Enumerate below; duplicate a final training ID with test coverage unchanged. Compare batches before scatter. | [FoldPlan](FoldPlan.tla) covers a finite catalogue, not every length or new error priority. |
-| Equal ordered training projections yield equal fits; a failed replacement preserves the last public state. | Vary the holdout and old fit independently; reset the old mean before rejecting a refit. | [Pipeline](Pipeline.tla) and [RefitScore](RefitScore.tla) do not establish general failure atomicity. |
+| Exact complementary multiplicities imply a bijection from test slots to input IDs; inverse scatter preserves source fold and value. | Enumerate below; duplicate a final training ID with test coverage unchanged. Compare batches before scatter. | [FoldPlan](FoldPlan.qnt) covers a finite catalogue, not every length or new error priority. |
+| Equal ordered training projections yield equal fits; a failed replacement preserves the last public state. | Vary the holdout and old fit independently; reset the old mean before rejecting a refit. | [Pipeline](Pipeline.qnt) and [RefitScore](RefitScore.qnt) do not establish general failure atomicity. |
 | The standardized solution minimizes squared loss uniquely when `Q > 0`. | Check independent raw coefficients and both residual sums `Σe = Σxe = 0`; substitute endpoint interpolation. | Prove orthogonality, positive scale and uniqueness in Lean. Numerical bounds and solver refinement separate. |
 | An ID bijection preserves exact `(sum,count)` under label permutation. Addition is valid over disjoint scopes. | Swap predictions but not IDs, omit a row, repeat a shard, or weight folds equally. | Prove membership, checked count/index arithmetic, no partial commit and order-independent exact sums; not bitwise floating associativity. |
 
