@@ -1,5 +1,7 @@
 # Priory · Research and specification ledger
 
+[Portable profiles](Portable.md) · Use the same packet format to specify results, errors and state across languages. Compare the [scoring](Portable.md#portable-profile--scoremerge--ordered-offers--h1), [posterior replay](Portable.md#portable-profile--by-posterior-001--supplied-pairs--1) and [restart](Portable.md#portable-profile--tr-resume-001--validated-boundary--1) cases.
+
 **S0 is open.** This is a first reading of all 54 checkouts, a static intake of Python sources and ten bounded specifications. It is not a line-by-line semantic review, a translated Python library, an Anneal receipt or evidence of Rust parity. No repository is a dependency just because it is useful to read. No checkout needs to be deleted to follow the recommendations.
 
 Use the [coverage ledger](Coverage.md) to locate the review group for any intake path, follow named observations into the models and see what remains unmapped. [Classical review](ClassicalReview.md) follows explicit folds through scaling, dense regression and scoring, with separate checks for binary metric merges. [Packet dependencies](Coverage.md#packet-dependencies) identify which evidence to reopen after a change.
