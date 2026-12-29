@@ -130,7 +130,9 @@ Follow the [CodeRabbit review and merge policy](PLAN.md#coderabbit-review-and-me
 
 ## Keeping the site current
 
-Update the public site in the same change as the behavior it describes. Keep planned, model-checked and released features distinct. Add each new TLA+ model and config alongside a worked case in `site/content.mjs`. The build publishes the actual spec files. Update the documentation in `site/build.mjs` when the design or API changes; put dated posts in `site/content.mjs`, newest first, for milestones and releases.
+Update the public site in the same change as the behavior it describes. Keep planned, model-checked and released features distinct. Add each new TLA+ model and config alongside a worked case in `site/content.mjs`. The build publishes the actual spec files. Update the documentation in `site/build.mjs` when the design or API changes; put dated posts in `site/content.mjs`, newest first, for milestones and releases. Keep the Priory blog about statistics, machine learning, Rust, numerical performance and correctness. Write about shared engineering processes on the [Aither blog](https://aither.computer/blog/) instead.
+
+For the two moved essays, publish and verify the Aither pages **before** publishing the [permanent redirects](site/assets/_redirects). Check each old URL for a single 301 to the corresponding article and a final 200. The local Python server below serves files only; it does not interpret Cloudflare redirect rules.
 
 From the repository root, build with Node 22 or newer. No package install is needed. The build checks links and fails on a mismatch between models and examples.
 
