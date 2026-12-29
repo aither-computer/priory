@@ -81,6 +81,47 @@ The exact tuple `(n, A, B, D, H)` suffices for all these observations without tr
 
 Future proof work must connect these observations to the real minimizer, deterministic refusals and atomic publication, not just the arithmetic identities. Benchmark exact and alternative implementations only at equal output bits, including conversion costs, widely separated and adjacent ticks, and late refusal. Target linear work in supplied training and request rows and constant numeric storage per fit; measure wide arithmetic and scratch on 32-bit targets separately. No theorem, timing, score precision or general binary64 fit is claimed.
 
+## Design F · measurements outside the grid
+
+[Reference proposal](https://github.com/aither-computer/priory/issues/12#issuecomment-8176241814). A feature read as binary64 `0.1` is neither exactly one tenth nor an E tick. Fit the value that was supplied, without snapping it to either. F extends the **input** domain, not the range of a binary64 output. Keep E independently reproducible. Neither proposal specifies score arithmetic or requires a particular production solver.
+
+### Same line, different unit
+
+Keep alignment, split, minimum count, exact rank, the 65,536-row training limit per fit, and request validation. Reject nonfinite inputs as before. Replace only E's magnitude and grid restrictions with admission of every finite binary64 bit pattern, including subnormals. Do not apply the training limit to prediction values or request length. Interpret both input zeros as mathematical zero.
+
+Set `q = 2⁻¹⁰⁷⁴`, the smallest positive binary64 value. For sign bit `sᵢ`, biased exponent `e` and 52-bit fraction field `f`, the signed integer tick is
+
+```text
+X = (−1)^sᵢ × f                         if e = 0
+X = (−1)^sᵢ × (2^52 + f) × 2^(e−1)     if 1 ≤ e ≤ 2046.
+```
+
+Decode `Y` and `U` likewise. This is a bit interpretation, **not** floating division by `q`. Use E's exact formulas with `h` replaced by `q`. In particular, `D > 0` is decided before rounding. The exact fitted state, not a tuple of displayed binary64 moments, defines prediction. On E inputs every tick grows by `k = 2¹⁰⁶⁴`; `A,B` grow by `k`, `D,H` by `k²`, and the unit shrinks by `k`. Substitution leaves all seven exact observations unchanged. Require bitwise agreement on the common domain.
+
+### When an observation does not fit
+
+Round once per observation, nearest with ties to even. Use gradual underflow. Exact zero gives `+0`; a nonzero value rounding to zero retains its sign. At the midpoint between zero and `q` choose zero. A positive exact scale can therefore **display** as zero. Never divide by that display value, substitute unit scale or reclassify the fit as singular.
+
+Let `M = 2^1024 − 2^971` be the largest finite value and `T = M + 2^970` the midpoint to the next unbounded-exponent value. If the exact magnitude is at least `T`, reject with numerical overflow, including at equality. In `(M,T)` round to signed `M`. Compare exact magnitudes to the thresholds, not to a floating representation of `T`. For a root, square the nonnegative threshold and compare rational squares. An overflowing intermediate in a particular algorithm is not evidence that the required observation overflows.
+
+F requires finite reports for `μ, s², s, a, b` in that order, then for each request row in order `z(u)` before `p(u)`. After structural validation, report the first overflow with its stage, quantity and applicable row and fold. Preserve plan-order selection across folds and the existing all-or-nothing publication rule. A finite prediction cannot excuse an unreportable transform. This is a deliberate cost of making preprocessing observable; a prediction-only contract would be a separate decision.
+
+| Training pairs or boundary | Required discriminator |
+| --- | --- |
+| `(0,0), (q,−q)`; request `0,q` | `D = 1`. Exact `μ = s = q/2`, `s² = q²/4`, `a = b = −q/2`. Display `+0,+0,+0,−0,−0` in fit order. Exact transforms `−1,1`; predictions `+0,−q`. Flushing input subnormals incorrectly rejects the fit. |
+| Same features, both responses zero; request `0,1` | The second transform `2/q − 1` overflows although the line is zero. No first-row output. |
+| `(−M,0), (M,0)` | `s = M` is finite but `s² = M²` overflows. Reject the fit at variance; retain the previous fit. |
+| `(0,M − 2^971), (2,M)`; request `3` | `z = 2`, `p = T` exactly. Reject at prediction, not at the finite fitted intercept halfway between the two responses. |
+| `x = 2^52, 2^52 + 1`, `y = 0,1` | E refuses magnitude. F displays center `2^52` but exact variance `1/4`; predicting at both training inputs gives `0,1`. Using the displayed center changes both transforms. |
+
+### Verification boundary
+
+**BIN64-REP.** Check both signs of zero, `q`, the greatest subnormal, the least normal, binary64 `0.1`, `1` and `M` against independent integer ratios. Check both signs of `q/2`, `3q/2`, the midpoint across the normal boundary, `M + 2^969` and `T`. Distinguish the bits of positive and negative rounded zero.
+
+**BIN64-AGREE.** Repeat E1 in both units. Compare exact tuples after rescaling and compare predictions to independently centered rational residuals. For off-grid pairs with distinct features use two-point interpolation as an independent oracle. Shrink failures toward adjacent values, retaining rank, sign and the first failing stage; retain original bits and the minimized witness.
+
+**Cost and proof obligations.** Each tick has magnitude below `2^2098`. With `n ≤ 2^16`, sums `A,B` have magnitude below `2^2114`; sums of absolute products are below `2^4212`. Hence `D < 2^4228`, `|H| < 2^4229`, `|n U − A| < 2^2115`. The integer numerator `B D + H (n U − A)` has magnitude below `2^6345`, and `n D × 2^1074 < 2^5318`. These are bounds for the rational prediction pair, **not** for every rounding cross-product, scratch buffer or native instruction. Prove decoding, equivalence to the real minimizer, exact midpoint decisions and refusal ordering separately. Compare time, peak scratch and retained predictor bytes at identical result bits and errors, including widely separated exponents and late overflow. A wide reference calculation is not a requirement to ship a big-integer dependency or a heap on an inference target.
+
 ## A new worked example: unequal folds, imperfect predictions
 
 This is **not** another Q1 grade. Use IDs `p q r s t`, features `0 1 2 3 4`, responses `0 0 2 3 5` in that order. The first training triple is not collinear. An oracle that interpolates just its endpoints will fail.
