@@ -26,6 +26,22 @@ export const examples = [
       <p class="note">This rule is for complementary folds. Sampling with replacement is a different experiment.</p>`,
   },
   {
+    model: 'RowCommit', slug: 'publish-evaluation', area: 'Classical ML',
+    title: 'When is a score ready?',
+    summary: 'Both folds have produced predictions. If scoring fails, which result should you see?',
+    body: `<h2>Four rows, two lines</h2>
+      <p>Your last model predicted zero on every row. Now you want to compare it with a line fitted separately in each training fold.</p>
+      <pre><code>Row       c   a   d   b
+Input     0   0   1   1
+Target    1   3   8  12</code></pre>
+      <p>Train on c and d. The line is <code>1 + 7x</code>. Request b and a, in that order, and get 8 and 1. Train on a and b instead. The line is <code>3 + 9x</code>. Request d and c and get 12 and 3.</p>
+      <h2>Put each prediction back on its row</h2>
+      <p>In the table’s original order the predictions are 3, 1, 12 and 8. Subtract the matching targets and the errors are 2, −2, 4 and −4. The mean squared error is <code>(4 + 4 + 16 + 16) / 4 = 10</code>.</p>
+      <p>Now suppose scoring stops with an error. If you replace the predictions as soon as the second fold finishes, the new lines appear beside the old model’s score of <strong>54.5</strong>. You might conclude the lines made no difference.</p>
+      <p class="note">When you ask for predictions and a score together, keep the previous result until both are ready. A failed evaluation should leave the last complete answer intact.</p>
+      <p>The model checks both orders in which the folds can finish, including a case where scoring fails after both have succeeded.</p>`,
+  },
+  {
     model: 'RefitScore', slug: 'score-by-row', area: 'Classical ML',
     title: 'Score predictions by row',
     summary: 'The same two predictions can give a mean squared error of 200 or 136. Only one score respects the original rows.',
@@ -63,7 +79,7 @@ Predictions          13  17</code></pre>
       <p class="note">If we had standardized all five original rows before splitting, the mean would have been 4. The original line would still score perfectly. Checking the fitted state catches a bug the score misses.</p>
       <h2>Now switch the folds</h2>
       <p>Train instead on 6 and 8, with targets 13 and 17. The training mean is 7. When 8 becomes 800, the mean must become 403. A check that demands the same fitted state in both experiments would now reject the <em>correct</em> answer.</p>
-      <p>The isolation rule applies to each fit separately. Read <a href="/blog/grading-a-pipeline/">how we grade the two folds</a>.</p>`,
+      <p>The isolation rule applies to each fit separately. Read <a href="/blog/grading-a-pipeline/">why scaling can hide a leak</a>.</p>`,
   },
   {
     model: 'Posterior', slug: 'future-observations', area: 'Bayesian',
@@ -135,54 +151,42 @@ export const posts = [
       <p>Check the mathematics and the recorded inputs. The Rust answer can be wrong too. Each implementation needs its own proof and measurements. The worked cases are a starting point, not a claim that any of these implementations ships today.</p>`,
   },
   {
-    slug: 'the-old-ticket', date: '2026-12-22',
-    title: 'The worker with the old ticket',
-    summary: 'When the same person resumes work on another machine, a matching username is not enough to accept a result.',
-    body: `<p>Imagine starting a long verification run on a laptop. It goes offline, so you pick up the work on a second machine. Then the laptop reconnects and submits a passing result. Both machines belong to you. Which result counts?</p>
-      <h2>Check the assignment, not just the name</h2>
-      <p>In our model, the first assignment has ticket 1. When it expires, the next assignment gets ticket 2. The laptop’s report may explain an earlier failure, but only the live ticket can submit new work.</p>
-      <p>We removed the ticket-number check in a disposable copy of the model. The checker found a counterexample: claim the work, let the assignment expire, reclaim it under the same name and submit the old ticket.</p>
-      <h2>What the check establishes</h2>
-      <p>The <a href="https://github.com/aither-computer/factory/blob/d24ad2dc4f0a46addae0d4e0ac1e9a3e03fc819f/Delivery.tla">shared Factory model</a> covers one packet and two possible owners. It also checks that a merge cannot publish a release on its own. The <a href="https://github.com/aither-computer/factory/issues/1#issuecomment-7965879666">run record</a> lists the faults we tried.</p>
-      <p>Real machines can fail between checking a ticket and recording a result. We still need to show that the actual system performs those two actions as one decision. That’s why we haven’t handed scheduling to a bot.</p>`,
-  },
-  {
-    slug: 'grading-the-grader', date: '2026-12-22',
-    title: 'What a passing report can tell us',
-    summary: 'A training run can report the right final weight and the wrong number of updates. How would we know?',
-    body: `<p>Suppose a training run stops after its first update. After a restart, one batch remains. We expect a batch, one update and a validation. A report lists two updates but still gives the right final weight. Would you accept it?</p>
-      <h2>Read the events, not just the result</h2>
-      <p>We would reject that report. If the event history were missing instead, we couldn’t tell whether the update happened twice. That distinction matters: an incomplete record calls for better evidence, not necessarily a change to the optimizer.</p>
-      <p>Even a perfect report leaves a question open. Did the implementation record every update? We need independent observation and a proof connecting state changes to those events. Our <a href="/examples/resume-training/">bounded restart model</a> checks a small protocol, not a running optimizer.</p>
-      <h2>Two separate decisions</h2>
-      <p>We’re reviewing the grading rules by hand. Once that review is accepted, we can commission internal tools to help check the evidence while we continue reading the Python sources. Starting the Rust library still requires the full source review, an independently tested grading process and explicit approval.</p>`,
-  },
-  {
     slug: 'same-answer-different-experiment', date: '2026-12-22',
     title: 'When the final number hides a mistake',
-    summary: 'Three paper exercises ask what a reviewer needs to see beyond a prediction, a loss or a final weight.',
-    body: `<p>If two future observations have the right mean and variance, can their joint prediction still be wrong? Yes. If they should share one uncertain parameter, drawing it twice can erase their dependence without changing either marginal.</p>
-      <h2>Keep the source of each value</h2>
-      <p>In our <a href="/examples/future-observations/">posterior example</a>, a reviewer asks which chain and draw supplied the parameter for each row. Two identical numbers from different draws do not establish that the rows shared a draw.</p>
-      <h2>Check the pieces before averaging</h2>
-      <p>In the <a href="/examples/replay-a-guide/">variational example</a>, swap two observations’ contributions. Their average is unchanged. A reviewer needs both values and their row identities to catch the swap.</p>
-      <h2>Inspect the restart boundary</h2>
-      <p>A <a href="/examples/resume-training/">resumed training run</a> can lose momentum when it saves state or when it loads it. The final weight alone doesn’t tell us where to look. We ask for separate observations on both sides of the restart.</p>
-      <p>These are paper exercises. We used synthetic reports and a separate AI reader to check whether the instructions distinguish an incorrect answer from missing evidence. The <a href="/docs/#verification">bounded models</a> check different questions. We haven’t run a Priory estimator or proved that Rust matches the reference libraries.</p>`,
+    summary: 'Two models can predict the same distribution for each reading but disagree about the difference between readings.',
+    body: `<p>Suppose you’re about to measure the same quantity twice. You’re uncertain about its true value, and the instrument adds fresh noise each time. If you subtract one reading from the other, which uncertainty disappears?</p>
+      <h2>Two readings, one unknown</h2>
+      <p>In our <a href="/examples/future-observations/">two-measurement example</a>, the unknown mean μ has posterior mean 4/3 and variance 1/3. Each new reading adds independent noise with mean zero and variance 1. The noise is independent of μ.</p>
+      <pre><code>First reading    Y₁ = μ + ε₁
+Second reading   Y₂ = μ + ε₂</code></pre>
+      <p>Either reading on its own has mean 4/3 and variance 1/3 + 1 = 4/3. A simulator that draws a fresh μ for each reading gets both of those numbers right. It even gets each reading’s entire distribution right.</p>
+      <h2>Ask about the difference</h2>
+      <p>With a shared draw, the unknown mean cancels. The difference is ε₁ − ε₂, with variance 2. With independent draws, the difference also includes μ₁ − μ₂. That adds another 2/3 to the variance.</p>
+      <table><thead><tr><th scope="col">Quantity</th><th scope="col">Shared μ</th><th scope="col">Fresh μ</th></tr></thead>
+      <tbody><tr><th scope="row">Variance of Y₁</th><td>4/3</td><td>4/3</td></tr>
+      <tr><th scope="row">Covariance of Y₁ and Y₂</th><td>1/3</td><td>0</td></tr>
+      <tr><th scope="row">Variance of Y₁ − Y₂</th><td>2</td><td>8/3</td></tr></tbody></table>
+      <p class="note">A fresh mean for each reading describes two different quantities. That may be a useful model, but it answers a different question.</p>
+      <h2>What to draw together</h2>
+      <p>For repeated measurements of one quantity, draw a mean once, then draw both noise values. Repeat that whole procedure for the next simulated pair. Keep the pair together when you compute differences.</p>
+      <p>This is why a collection of one-dimensional prediction intervals can’t replace a joint prediction. Before summarizing a simulation, write down what you’ll compare. If the comparison uses two rows together, the dependence between them is part of the answer.</p>`,
   },
   {
     slug: 'grading-a-pipeline', date: '2026-12-22',
     title: 'Which fit should change?',
-    summary: 'A five-row exercise for the people who will judge Priory’s first pipeline.',
-    body: `<p>Imagine two reports from a regression experiment. Both predict every target correctly. One learned the scaling statistics from three training rows. The other quietly used all five rows. What would you need to see to tell them apart?</p>
-      <h2>Ask for the fitted state</h2>
-      <p>In our <a href="/examples/train-test-leakage/">worked example</a>, the training inputs are 0, 2 and 4. A report with a fitted mean of 4 rather than 2 has already failed, even before we look at the predictions. We ask for the training row identities too: a mean alone cannot tell us where it came from.</p>
-      <h2>Give the reviewer a harder case</h2>
-      <p>Change one held-out input from 8 to 800, keeping its label fixed. Then swap the roles of the training and held-out rows. The same change that must leave the first fit alone must now affect the second. Our reviewer has to catch both a scaler that sees too much and a second fit that stubbornly stays the same.</p>
-      <p>Order matters too. If we ask for the changed row first, its prediction must come first. A score that compares the reversed predictions with the original target order penalizes the model for a bookkeeping error.</p>
-      <h2>Review before automation</h2>
-      <p>Our first manual review packet contains 18 synthetic reports. Some describe incorrect behavior. Others omit the evidence needed to decide. A missing fitted mean cannot establish leakage, but it cannot establish a clean fit either.</p>
-      <p>This exercise is about the reviewer’s judgment. The <a href="/docs/#verification">bounded specification</a> checks a separate question: which states the model can reach. Neither is a claim about a shipped Rust estimator.</p>`,
+    summary: 'A regression line can hide a data leak. Moving one observation between folds makes the leak visible.',
+    body: `<p>Train a line on inputs 0, 2 and 4 with targets 1, 5 and 9. Hold out 6 and 8, with targets 13 and 17. Standardize the inputs and fit by ordinary least squares with an intercept. You get a perfect score.</p>
+      <p>Now make a mistake. Compute the mean and scale on all five rows, including the test set, before fitting the line on the three training rows. You still get a perfect score. Why?</p>
+      <h2>A change of coordinates</h2>
+      <p>Call the center you used <em>c</em> and the positive scale <em>s</em>. For a standardized input <code>z = (x − c) / s</code>, the line through the training points can be written two ways:</p>
+      <pre><code>y = 1 + 2x
+  = (1 + 2c) + (2s)z</code></pre>
+      <p>The intercept absorbs the shift and the slope absorbs the scale. In exact arithmetic the two fits give the same predictions on the original axis. The fitted centers, however, are 2 and 4. Only the first one comes from the training rows alone.</p>
+      <h2>Change one input, not its label</h2>
+      <p>Replace 8 with 800, leaving its target at 17. In the first fold, the training set hasn’t changed. The center must stay at 2. The prediction for the changed row jumps from 17 to 1,601, exactly as it should.</p>
+      <p>Now swap the roles of the two sets. The changed row is part of training. With inputs 6 and 8, the center was 7 and the slope was 2. With 6 and 800, the center is 403 and the slope on the original axis is just <code>4 / 794</code>.</p>
+      <p class="note">A held-out row must not influence the fit that predicts it. It can and usually should influence a different fit that trains on it.</p>
+      <p>Try the <a href="/examples/train-test-leakage/">worked example</a>, then ask a separate question: if the predictions come back in a different order, <a href="/examples/score-by-row/">which target belongs to each prediction?</a></p>`,
   },
   {
     slug: 'before-the-first-fit', date: '2026-12-22',
@@ -192,7 +196,7 @@ export const posts = [
       <p>Suppose we standardize a column, then fit a line with an intercept. If we accidentally include test rows when we compute the scale, the fitted line can compensate for the change of coordinates. Both pipelines produce the right predictions. Only one respected the split.</p>
       <h2>What should a test observe?</h2>
       <p>Our <a href="/examples/train-test-leakage/">first worked case</a> keeps the training rows fixed and changes a single held-out value. We inspect the fitted mean and variance. If either changes, we have learned something we should not know.</p>
-      <p>We found similar traps across the four libraries that inspired us. A Bayesian prediction can have the right mean but the wrong uncertainty. A variational objective can give the prior too much weight. A resumed training run can keep improving while taking the wrong steps.</p>
+      <p>Other models can hide mistakes just as easily. A Bayesian prediction can have the right mean but the wrong uncertainty. A variational objective can give the prior too much weight. A resumed training run can keep improving while taking the wrong steps.</p>
       <h2>Writing down the promise</h2>
       <p>We are describing these behaviors in TLA+, a language for specifying systems as states and transitions. For each case we deliberately change one rule and check that the model checker detects the difference. A specification that accepts the broken behavior needs more work.</p>
       <p>The initial five models passed their bounded checks and each rejected its targeted change. That tells us something about the specifications. It says nothing yet about a Rust implementation.</p>

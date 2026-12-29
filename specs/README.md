@@ -1,8 +1,6 @@
 # Priory · Research and specification ledger
 
-[Portable profiles](Portable.md) · Use the same packet format to specify results, errors and state across languages. Compare the [scoring](Portable.md#portable-profile--scoremerge--ordered-offers--h1), [posterior replay](Portable.md#portable-profile--by-posterior-001--supplied-pairs--1) and [restart](Portable.md#portable-profile--tr-resume-001--validated-boundary--1) cases.
-
-**S0 is open.** This is a first reading of all 54 checkouts, a static intake of Python sources and nine bounded specifications. It is not a line-by-line semantic review, a translated Python library, an Anneal receipt or evidence of Rust parity. No repository is a dependency just because it is useful to read. No checkout needs to be deleted to follow the recommendations.
+**S0 is open.** This is a first reading of all 54 checkouts, a static intake of Python sources and ten bounded specifications. It is not a line-by-line semantic review, a translated Python library, an Anneal receipt or evidence of Rust parity. No repository is a dependency just because it is useful to read. No checkout needs to be deleted to follow the recommendations.
 
 Use the [coverage ledger](Coverage.md) to locate the review group for any intake path, follow named observations into the models and see what remains unmapped. [Classical review](ClassicalReview.md) follows explicit folds through scaling, dense regression and scoring, with separate checks for binary metric merges. [Packet dependencies](Coverage.md#packet-dependencies) identify which evidence to reopen after a change.
 
@@ -102,6 +100,7 @@ For the manual factory rehearsal, start with the [charter and packet format](Cha
 | [Training](Training.tla) · [config](Training.cfg) | Are two optimizer steps, validation events and state identical across a full restart, with weights-only resume rejected? | Drop restored momentum. `Progress` must fail before the apparently successful second update. |
 | [Metrics](Metrics.tla) · [config](Metrics.cfg) | Do uneven shards yield the batch answer in either order, with a clean reset for the next epoch? | Retain counters on reset. `ExactCounts` must fail. |
 | [FoldPlan](FoldPlan.tla) · [config](FoldPlan.cfg) | Does preflight reject duplicate training positions before dispatch? | Check only the training set, not multiplicity. `NoEarlyFit` must fail. |
+| [RowCommit](RowCommit.tla) · [config](RowCommit.cfg) · [contract](RowCommit.md) | Can both folds finish privately, yet leave a previous result intact when scoring fails? | Publish on a score failure. `Atomic` must fail. |
 | [RefitScore](RefitScore.tla) · [config](RefitScore.cfg) | Does refitting replace old moments and score by ID in either request order? | Pair by position. `AlignedLoss` must fail. |
 | [MergeCheck](MergeCheck.tla) · [config](MergeCheck.cfg) | Can a late validation failure corrupt an earlier result? | Apply a count on rejection. `AtomicMerge` must fail. |
 | [ScoreMerge](ScoreMerge.tla) · [config](ScoreMerge.cfg) · [vectors](ClassicalContract.md#portable-scoring-contract-h1) | Do row joins, partial overlaps and unequal folds preserve the declared score? | Accept the new IDs in a partially overlapping offer. `AtomicOffers` must fail. |
