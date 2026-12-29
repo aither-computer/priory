@@ -19,6 +19,8 @@ The researcher supplies a table and plan, obtains a complete out-of-fold result 
 
 ## Rejection and publication
 
+[Row alignment and publication](RowCommit.md) exercises a finite subset of these rules, including a rejection after both batches succeed. It does not establish atomicity for a Rust implementation.
+
 Proposed precedence for a **single operation**, not a universal ordering across unrelated calls:
 
 1. **Align.** Validate required widths, then lengths, then uniqueness and equality of the feature and target ID domains. Join targets by ID. Reject an empty training table. For this finite workflow reject missing or nonfinite values in table order, feature before response at the same row. Never silently drop rows or impute. Preserve the offending field and row ID or, when unavailable, input position.
