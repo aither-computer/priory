@@ -1,5 +1,6 @@
 """Compare bounded Q1-tree-v1 captures without importing or running the guest."""
 
+import hashlib
 import json
 import re
 from typing import NamedTuple
@@ -77,3 +78,72 @@ def compare(expected: Binding, build: Capture, audit: Capture) -> str:
         if first[key] != second[key]:
             raise ValueError(f'mismatch: {key}')
     return first['treeSha256']
+
+
+class HandoffPoint(NamedTuple):
+    sequence: int
+    stage: str
+    binding: Binding
+    inputs: str
+    tree: str
+    writer_group: str
+    writer_tasks: int
+    writer_fenced: bool
+    writable_handles: int
+    writable_views: int
+    inputs_readonly: bool
+    tree_readonly: bool
+    capture: Capture | None = None
+
+
+def snapshot_id(inputs: str, tree: str) -> str:
+    """Bind two independently measured, fixed-width object identities in role order."""
+    if not _hex(inputs) or not _hex(tree) or inputs == tree:
+        raise ValueError('snapshot identities')
+    return hashlib.sha256(b'Q1-handoff-v1\x00' + bytes.fromhex(inputs + tree)).hexdigest()
+
+
+# The writer may still have descendants after its main process exits. Require
+# a separate retirement barrier before changing the mount or starting audit.
+_STAGES = ('build-start', 'build-exit', 'retired', 'sealed', 'audit-start', 'audit-exit')
+
+
+def verify_handoff(expected: Binding, writer_group: str,
+                   points: tuple[HandoffPoint, ...]) -> str:
+    """Validate a closed observer trace, then compare its two guest receipts."""
+    if type(expected) is not Binding or not all(map(_hex, expected)):
+        raise ValueError('expected binding')
+    if not _hex(writer_group):
+        raise ValueError('expected writer group')
+    if type(points) is not tuple or len(points) != len(_STAGES):
+        raise ValueError('incomplete handoff')
+    for index, (stage, point) in enumerate(zip(_STAGES, points)):
+        if (type(point) is not HandoffPoint or type(point.sequence) is not int
+                or point.sequence != index or point.stage != stage):
+            raise ValueError(f'{stage}: order')
+        if (type(point.binding) is not Binding or point.binding != expected
+                or point.writer_group != writer_group):
+            raise ValueError(f'{stage}: binding')
+        if snapshot_id(point.inputs, point.tree) != expected.snapshots:
+            raise ValueError(f'{stage}: snapshot')
+        if point.inputs_readonly is not True:
+            raise ValueError(f'{stage}: writable inputs')
+        counts = point.writer_tasks, point.writable_handles, point.writable_views
+        if not all(type(n) is int and n >= 0 for n in counts):
+            raise ValueError(f'{stage}: counters')
+        if stage == 'build-start' and not point.writer_tasks:
+            raise ValueError('build-start: missing writer')
+        retired = stage not in ('build-start', 'build-exit')
+        if point.writer_fenced is not retired or (retired and point.writer_tasks):
+            raise ValueError(f'{stage}: writer group')
+        if retired and point.writable_handles:
+            raise ValueError(f'{stage}: retained writer')
+        sealed = stage in ('sealed', 'audit-start', 'audit-exit')
+        if point.tree_readonly is not sealed or point.writable_views != (0 if sealed else 1):
+            raise ValueError(f'{stage}: tree mounts')
+        if stage in ('build-exit', 'audit-exit'):
+            if type(point.capture) is not Capture:
+                raise ValueError(f'{stage}: missing capture')
+        elif point.capture is not None:
+            raise ValueError(f'{stage}: unexpected capture')
+    return compare(expected, points[1].capture, points[-1].capture)

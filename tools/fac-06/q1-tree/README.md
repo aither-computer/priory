@@ -22,6 +22,27 @@ Bound stdout plus stderr externally to 1 MiB (fail on overflow), one process, at
 
 Check build before audit. Check binding, capture, exit and stderr before decoding. Require the guest's exact sorted ASCII JSON plus one LF (at most 512 bytes), including the three pins. The seven required bundled files alone occupy 57,166,479 bytes in three directories; count implicit directories against the shared path ceiling. Compare counts, bytes and digest exactly. Constant bounded work and storage per pair, independent of tree size. A mismatch raises `ValueError`; success returns the **agreed digest only**. Two fabricated reports can agree. This neither authenticates the monitor nor proves writer retirement, snapshot continuity, run freshness, tree contents or permission to load anything.
 
+## B3 · verify the handoff between captures
+
+[Offline scope](https://github.com/aither-computer/priory/issues/8#issuecomment-8176161969). Run the **same B2 command and limits** above. The additional tests use fabricated monitor observations; no Linux guest, package or mount is involved.
+
+Use `verify_handoff(expected, writer_group, points)` for a complete observer record, not `compare` alone. Before launching anything the trusted observer must reserve a fresh writer group and two distinct objects: the immutable input set and the private destination tree. Use non-reusable 64-character lowercase hex identities for the group and objects. For this protocol `Binding.snapshots` is `snapshot_id(inputs, tree)`: SHA-256 of ASCII `Q1-handoff-v1`, a zero byte, then the two decoded 32-byte identities in that order. The tree identity denotes the **instance**, not its changing content. At every boundary measure the objects actually exposed to the phase against retained, independently pinned references. Repeating a pathname, reusable mount number, or the reservation itself is not an observation.
+
+Supply a tuple of six `HandoffPoint` records numbered 0 through 5. Each must carry the expected binding and group, unchanged measured object identities, and read-only inputs. In order:
+
+| Stage | Required evidence |
+| --- | --- |
+| `build-start` | Writer group populated, exactly one writable tree view, no other writable aliases. |
+| `build-exit` | Build capture. Descendants or open writers may remain; this is not permission to audit. |
+| `retired` | Group fenced against re-entry and empty including descendants; zero writable handles, including retained mappings. The supervisor still holds the sole writable mount. |
+| `sealed` | Same tree now read-only with **zero** writable views anywhere, not just a read-only bind in the reader. |
+| `audit-start` | Recheck the sealed state in the fresh reader's view before its first access. |
+| `audit-exit` | Same checks through completion, plus the audit capture. |
+
+Here `writer_fenced` records the completed retirement barrier, false during the two build observations and true thereafter. Count writable views across namespaces and handles across processes. Until retirement all write access must be confined to the designated writer group and supervisor. Preserve every retirement condition through audit. Reject incomplete or reordered records, then require both B2 captures to validate and agree. The result is still just a digest. Work and space are bounded by six records and the B2 frame limits, not by the installed tree size.
+
+**Trust boundary:** a live observer must enforce and monitor these conditions continuously, including between records, and stop immediately on any failure or gap. Six samples cannot detect a substitution reversed between samples. This verifier cannot collect kernel evidence, prove group containment, authenticate a trace or authorize execution. Missing live controls remain blockers even if all offline tests pass.
+
 ## Contract for later independent review — not a launch authorization
 
 1. Before use, require a fresh #2 assignment, exact-revision automated review and explicit authority for the real operations. Verify the complete parent lock, rights, closure and resolver result using the preflight. A trusted external supervisor must verify its own code, this guest and the signed runtime, and pin the same private input snapshots across all phases. Use the reviewed empty Linux x86-64 namespace, CPython 3.12.16 with `-I -S -B`, only the locked runtime paths, guest code, three tables under `/locks` and the exact seven wheel snapshots under `/wheels`, all read-only. Exclude acquisition code, source archive, resolver, caches, host store and unrelated mounts. No network, untrusted writers, credentials, capabilities or research inputs. The guest checks interpreter flags and mount status but cannot attest its namespace, closure, provenance or isolation.
