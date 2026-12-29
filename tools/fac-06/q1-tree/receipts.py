@@ -3,6 +3,7 @@
 import hashlib
 import json
 import re
+from collections.abc import Iterable
 from typing import NamedTuple
 
 
@@ -72,8 +73,10 @@ def compare(expected: Binding, build: Capture, audit: Capture) -> str:
     """Return the shared digest, not a verdict on the underlying tree."""
     if type(expected) is not Binding or not all(map(_hex, expected)):
         raise ValueError('expected binding')
-    first = _read(expected, 'build', build)
-    second = _read(expected, 'audit', audit)
+    return _agree(_read(expected, 'build', build), _read(expected, 'audit', audit))
+
+
+def _agree(first, second):
     for key in SUMMARY:
         if first[key] != second[key]:
             raise ValueError(f'mismatch: {key}')
@@ -108,42 +111,95 @@ def snapshot_id(inputs: str, tree: str) -> str:
 _STAGES = ('build-start', 'build-exit', 'retired', 'sealed', 'audit-start', 'audit-exit')
 
 
-def verify_handoff(expected: Binding, writer_group: str,
-                   points: tuple[HandoffPoint, ...]) -> str:
-    """Validate a closed observer trace, then compare its two guest receipts."""
+def _reservation(expected, writer_group):
     if type(expected) is not Binding or not all(map(_hex, expected)):
         raise ValueError('expected binding')
     if not _hex(writer_group):
         raise ValueError('expected writer group')
+
+
+def _observation(expected, writer_group, point, phase):
+    stage = point.stage
+    if (type(point.binding) is not Binding or point.binding != expected
+            or point.writer_group != writer_group):
+        raise ValueError(f'{stage}: binding')
+    if snapshot_id(point.inputs, point.tree) != expected.snapshots:
+        raise ValueError(f'{stage}: snapshot')
+    if point.inputs_readonly is not True:
+        raise ValueError(f'{stage}: writable inputs')
+    counts = point.writer_tasks, point.writable_handles, point.writable_views
+    if not all(type(n) is int and n >= 0 for n in counts):
+        raise ValueError(f'{stage}: counters')
+    if stage == 'build-start' and not point.writer_tasks:
+        raise ValueError('build-start: missing writer')
+    retired = phase not in ('build-start', 'build-exit')
+    if point.writer_fenced is not retired or (retired and point.writer_tasks):
+        raise ValueError(f'{stage}: writer group')
+    if retired and point.writable_handles:
+        raise ValueError(f'{stage}: retained writer')
+    sealed = phase in ('sealed', 'audit-start', 'audit-exit')
+    if point.tree_readonly is not sealed or point.writable_views != (0 if sealed else 1):
+        raise ValueError(f'{stage}: tree mounts')
+    if stage in ('build-exit', 'audit-exit'):
+        if type(point.capture) is not Capture:
+            raise ValueError(f'{stage}: missing capture')
+    elif point.capture is not None:
+        raise ValueError(f'{stage}: unexpected capture')
+
+
+def verify_handoff(expected: Binding, writer_group: str,
+                   points: tuple[HandoffPoint, ...]) -> str:
+    """Validate a closed observer trace, then compare its two guest receipts."""
+    _reservation(expected, writer_group)
     if type(points) is not tuple or len(points) != len(_STAGES):
         raise ValueError('incomplete handoff')
     for index, (stage, point) in enumerate(zip(_STAGES, points)):
         if (type(point) is not HandoffPoint or type(point.sequence) is not int
                 or point.sequence != index or point.stage != stage):
             raise ValueError(f'{stage}: order')
-        if (type(point.binding) is not Binding or point.binding != expected
-                or point.writer_group != writer_group):
-            raise ValueError(f'{stage}: binding')
-        if snapshot_id(point.inputs, point.tree) != expected.snapshots:
-            raise ValueError(f'{stage}: snapshot')
-        if point.inputs_readonly is not True:
-            raise ValueError(f'{stage}: writable inputs')
-        counts = point.writer_tasks, point.writable_handles, point.writable_views
-        if not all(type(n) is int and n >= 0 for n in counts):
-            raise ValueError(f'{stage}: counters')
-        if stage == 'build-start' and not point.writer_tasks:
-            raise ValueError('build-start: missing writer')
-        retired = stage not in ('build-start', 'build-exit')
-        if point.writer_fenced is not retired or (retired and point.writer_tasks):
-            raise ValueError(f'{stage}: writer group')
-        if retired and point.writable_handles:
-            raise ValueError(f'{stage}: retained writer')
-        sealed = stage in ('sealed', 'audit-start', 'audit-exit')
-        if point.tree_readonly is not sealed or point.writable_views != (0 if sealed else 1):
-            raise ValueError(f'{stage}: tree mounts')
-        if stage in ('build-exit', 'audit-exit'):
-            if type(point.capture) is not Capture:
-                raise ValueError(f'{stage}: missing capture')
-        elif point.capture is not None:
-            raise ValueError(f'{stage}: unexpected capture')
+        _observation(expected, writer_group, point, stage)
     return compare(expected, points[1].capture, points[-1].capture)
+
+
+def monitor_handoff(expected: Binding, writer_group: str,
+                    events: Iterable[HandoffPoint]) -> str:
+    """Consume a loss-reporting observer stream. Never read past a failed event."""
+    _reservation(expected, writer_group)
+    boundary = 0
+    phase = None
+    closed = False
+    for index, point in enumerate(events):
+        if closed:
+            raise ValueError('event after close')
+        if index >= 4096:
+            raise ValueError('event limit')
+        if (type(point) is not HandoffPoint or type(point.sequence) is not int
+                or point.sequence != index):
+            raise ValueError('event sequence')
+        stage = point.stage
+        if stage == 'lost':
+            raise ValueError('observer loss')
+        if stage != 'change':
+            required = _STAGES[boundary] if boundary < len(_STAGES) else 'closed'
+            if stage != required:
+                raise ValueError(f'expected {required}')
+            if stage == 'closed':
+                closed = True
+            else:
+                phase = stage
+                boundary += 1
+        elif phase is None:
+            raise ValueError('expected build-start')
+
+        _observation(expected, writer_group, point, phase)
+        # B3 can describe cleanup after a descendant outlives the builder.
+        # The online policy stops instead of advancing such a build to audit.
+        if phase == 'build-exit' and (point.writer_tasks or point.writable_handles):
+            raise ValueError(f'{stage}: surviving writer')
+        if stage == 'build-exit':
+            build = _read(expected, 'build', point.capture)
+        elif stage == 'audit-exit':
+            digest = _agree(build, _read(expected, 'audit', point.capture))
+    if not closed:
+        raise ValueError('incomplete stream')
+    return digest
