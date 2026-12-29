@@ -31,6 +31,10 @@ Use the triple as the compatibility key, distinct from format version 1. Bind ea
 3. Keep the implementation-specific projection, toolchain, runtime assumptions, bounds and **observed** trace in `reports.md`. In `review.md` check revision and completeness first: an unrecorded required event stream is insufficient evidence. For a complete trace, locate the first differing observation in contract order; a later correct answer cannot repair it. Check each side independently against the mathematics. Matching implementations can share a defect. If the contract is ambiguous, keep the disagreement open rather than choosing the Rust answer by default.
 4. Use the existing [property, mutation and replay rules](Charter.md#property-based-testing). Preserve the first failing prefix, including schedule and tape, when shrinking. Prove each native transition refines the relation, with separate progress evidence. For nondeterminism, trace inclusion alone does not establish equality of all allowed behaviors. Compare time and memory only after matching quality and forcing promised outputs. Do not charge a lazy implementation only for constructing an unevaluated result.
 
+## Reading the public corpus
+
+Download [Conformance.json](Conformance.json) with the existing [H1 vectors](ScoreMerge.tsv). Follow the [format 1 decoding and comparison guide](Conformance.md) for the eleven public traces below. Bind both files to a single revision. These fixtures supplement the worked profiles, not the locked decks or grading records.
+
 ## Worked profiles
 
 These are public design examples, not revisions to locked decks, new reference runs or acceptance decisions. They use exact integer or rational arithmetic except for explicitly identified binary64 observations. There are no nonfinite inputs, overflow, signed-zero distinctions or tolerance bands in the small exact domains. A wider domain needs its own rules.
@@ -52,7 +56,7 @@ These are public design examples, not revisions to locked decks, new reference r
 | Field | Contract |
 | --- | --- |
 | Domain | [Trace case](BY-POSTERIOR-001/README.md): immutable chains 0 and 1 with raw `3μ` values `(1,1,5)` and `(1,5,1)`. Keep iteration 0 as warmup. Retain iterations 1,2 as draws 0,1. Supply successive noise pairs `(+1,−1),(−1,−1),(+1,+1),(−1,+1)`. Not a sampler. |
-| Transitions | From empty traces, record raw iterations in order within each chain. Publish both partitions before the request. For each retained draw use one latent and two indexed noise entries, `3yᵣ = 3μ + 3eᵣ`. Chains may be computed in parallel; publish chain-major then draw-major, rows 1 then 2. |
+| Transitions | From empty traces, record raw iterations in order within each chain. Publish both partitions before the request. With freeze selected and resample off, use each retained latent unchanged for both rows and two indexed noise entries, `3yᵣ = 3μ + 3eᵣ`. Chains may be computed in parallel; publish chain-major then draw-major, rows 1 then 2. |
 | Failure | Requesting both freeze and resample of `μ` rejects at request validation. Preserve the published partition, consume zero pairs and emit no predictions. Terminal for this request. |
 | Observations | Compare partition and request outcome first. At each pair compare `(chain,draw)`, both source `(chain,raw iteration)` identities, tape entries and both integer outputs exactly. Require four pairs on successful completion. [Posterior](Posterior.qnt) checks safety only, not eventual completion. |
 | Witnesses | The four `3y` pairs are `(4,−2),(2,2),(8,8),(−2,4)` from sources `(0,1),(0,2),(1,1),(1,2)`. Broadcasting the first residual gives `(4,4)` immediately: `JointPrediction` fails at row 2. Vary only that row’s sign and shrink to the first unequal pair with its source. |
