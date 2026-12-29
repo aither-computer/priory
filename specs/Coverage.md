@@ -128,7 +128,7 @@ Reconciliation: split literal tabs retaining empty fields; check unique basename
 
 ## Model obligations
 
-These are **ledger-local IDs**, not new packets. The following pairs use SHA-256 over the raw `.tla` bytes immediately followed by the `.cfg` bytes, no separator. Count starting paths by `model_anchor`, not by research family. Metrics spans two checkouts. The four additions reuse existing claims without creating intake anchors. The rows in [traces.tsv](traces.tsv) give the precise call sites, tests and exceptions behind each ID. They are **static observations**, not release observations, runtime traces or test results.
+These are **ledger-local IDs**, not new packets. The following pairs use SHA-256 over the raw `.tla` bytes immediately followed by the `.cfg` bytes, no separator. Count starting paths by `model_anchor`, not by research family. Metrics spans two checkouts. The five additions reuse existing claims without creating intake anchors. The rows in [traces.tsv](traces.tsv) give the precise call sites, tests and exceptions behind each ID. They are **static observations**, not release observations, runtime traces or test results.
 
 | Model | Claims | Anchors | Pair SHA-256 |
 | --- | --- | ---: | --- |

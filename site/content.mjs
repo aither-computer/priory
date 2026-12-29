@@ -140,6 +140,17 @@ Accuracy of all rows   (1 + 0) / 4 = 25%</code></pre>
 
 export const posts = [
   {
+    slug: 'a-reference-without-a-rust-dependency', date: '2026-12-29',
+    title: 'What should travel with a model?',
+    summary: 'A second implementation should be able to reproduce the answer without copying the first one.',
+    body: `<p>We plan to build Priory in Rust as the reference implementation. Suppose someone later wants to express the same scoring rule as a pure fold in Haskell or a parallel reduction in Bend2. Which details have to survive?</p>
+      <h2>Keep the decisions, not the loop</h2>
+      <p>In our <a href="/examples/merge-scores/">three-row example</a>, a delivery containing one repeated row and one new row must be rejected as a unit. A parallel worker can compute both losses ahead of time. It cannot commit the new row before learning that its partner was a duplicate.</p>
+      <p>That distinction is why we specify the replies as well as the final score. A different representation can make the rule easier to prove or faster to run. If it exposes a case we missed, we want that example back in the shared contract.</p>
+      <h2>What if the answers differ?</h2>
+      <p>Check the mathematics and the recorded inputs. The Rust answer can be wrong too. Each implementation needs its own proof and measurements. The worked cases are a starting point, not a claim that any of these implementations ships today.</p>`,
+  },
+  {
     slug: 'same-answer-different-experiment', date: '2026-12-22',
     title: 'When the final number hides a mistake',
     summary: 'Two models can predict the same distribution for each reading but disagree about the difference between readings.',
