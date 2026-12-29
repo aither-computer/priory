@@ -1,6 +1,6 @@
 # Priory · Research and specification ledger
 
-**S0 is open.** This is a first reading of all 54 checkouts, a static intake of Python sources and nine bounded specifications. It is not a line-by-line semantic review, a translated Python library, an Anneal receipt or evidence of Rust parity. No repository is a dependency just because it is useful to read. No checkout needs to be deleted to follow the recommendations.
+**S0 is open.** This is a first reading of all 54 checkouts, a static intake of Python sources and ten bounded specifications. It is not a line-by-line semantic review, a translated Python library, an Anneal receipt or evidence of Rust parity. No repository is a dependency just because it is useful to read. No checkout needs to be deleted to follow the recommendations.
 
 Use the [coverage ledger](Coverage.md) to locate the review group for any intake path, follow named observations into the models and see what remains unmapped. [Classical review](ClassicalReview.md) follows explicit folds through scaling, dense regression and scoring, with separate checks for binary metric merges. [Packet dependencies](Coverage.md#packet-dependencies) identify which evidence to reopen after a change.
 
@@ -103,6 +103,7 @@ For the manual factory rehearsal, start with the [charter and packet format](Cha
 | [RowCommit](RowCommit.tla) · [config](RowCommit.cfg) · [contract](RowCommit.md) | Can both folds finish privately, yet leave a previous result intact when scoring fails? | Publish on a score failure. `Atomic` must fail. |
 | [RefitScore](RefitScore.tla) · [config](RefitScore.cfg) | Does refitting replace old moments and score by ID in either request order? | Pair by position. `AlignedLoss` must fail. |
 | [MergeCheck](MergeCheck.tla) · [config](MergeCheck.cfg) | Can a late validation failure corrupt an earlier result? | Apply a count on rejection. `AtomicMerge` must fail. |
+| [ScoreMerge](ScoreMerge.tla) · [config](ScoreMerge.cfg) · [vectors](ClassicalContract.md#portable-scoring-contract-h1) | Do row joins, partial overlaps and unequal folds preserve the declared score? | Accept the new IDs in a partially overlapping offer. `AtomicOffers` must fail. |
 
 These are reference **models**, not a generic Python-to-TLA+ converter. `Posterior` checks safety only; the other configurations also check eventual completion or rejection under weak fairness of the next action. A finite integer or rational witness is not a floating-point law. Do not silently replace a distribution with the set of values it can take.
 

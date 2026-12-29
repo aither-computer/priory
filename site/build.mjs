@@ -82,6 +82,7 @@ page('/docs/', 'Documentation', 'The design of Priory, its planned Cargo feature
 <h2 id="verification">What verification means</h2>
 <p>A TLA+ specification describes states, the transitions between them and the conditions that must hold. TLC checks those conditions for a finite configuration. For example, the <a href="/examples/resume-training/">training model</a> asks whether a resumed experiment takes the same steps as an uninterrupted one.</p>
 <p>Our plan is to use <a href="https://github.com/google/anneal">Anneal</a> and Lean 4 to verify the Rust implementation against the contracts. Checking a finite model does not prove Rust correctness, the accuracy of an external numerical kernel or the convergence of a sampler.</p>
+<p>Rust is the planned reference implementation. The mathematical contracts define the results and errors, independently of Rust syntax or data layout. Our <a href="/examples/merge-scores/">scoring example</a> gives the same inputs and expected observations to any implementation. Each needs its own evidence.</p>
 <p>We plan to use <strong>property-based testing</strong>. In the <a href="/examples/train-test-leakage/">pipeline example</a>, change a held-out value from 8 to 800. The prediction for that row may change, but the scaler fitted on the training rows must stay the same. We’ll generate variations, reduce failures to small examples and keep them as regression tests. Finding one counterexample disproves a rule; passing many examples doesn’t prove it.</p>
 <h2 id="run">Run a model</h2>
 <p>Install JDK 21 and GNU coreutils, then download the <a href="https://raw.githubusercontent.com/tlaplus/vscode-tlaplus/96ad1f0b73619c56909928f4e1c2d7437060b8b3/tools/tla2tools.jar">pinned TLA+ checker</a> as <code>tla2tools.jar</code>. Before running it, verify that its SHA-256 is <code>c953c663948041f6b198935952233aacc09bef81784c929acb26eae07bedc72c</code>. Stop if it differs. Save the <a href="/specs/Pipeline.tla" download>Pipeline model</a> and its <a href="/specs/Pipeline.cfg" download>configuration</a> in the same directory as the JAR. Run:</p>
@@ -133,6 +134,7 @@ const models = readdirSync('../specs').filter(file => file.endsWith('.tla')).map
 if (models.sort().join() !== examples.map(e => e.model).sort().join()) throw new Error('Every TLA+ model needs a matching worked example.');
 rmSync(assets, { force: true, recursive: true });
 cpSync('assets', assets, { recursive: true });
+cpSync('../specs/ScoreMerge.tsv', join(assets, 'specs/ScoreMerge.tsv'));
 for (const model of models) {
   for (const ext of ['tla','cfg']) {
     const file = `specs/${model}.${ext}`;

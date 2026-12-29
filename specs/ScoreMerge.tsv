@@ -1,0 +1,7 @@
+case	predictions	label_order	offers	replies	accepted	fold1_sse_n	fold2_sse_n	final	pooled_ratio	equal_ratio	half_ticks	pooled_binary64	equal_binary64
+split	1,4,2	312	3,1,2	ok,ok,ok	123	5/2	9/1	ok	14/3	23/4	9,12	4012aaaaaaaaaaab	4017000000000000
+empty	1,4,2	231	12,-,3	ok,ok,ok	123	5/2	9/1	ok	14/3	23/4	9,12	4012aaaaaaaaaaab	4017000000000000
+recover	1,4,2	213	1,12,23	ok,overlap,ok	123	5/2	9/1	ok	14/3	23/4	9,12	4012aaaaaaaaaaab	4017000000000000
+gap	1,4,2	132	1,12,-	ok,overlap,ok	1	1/1	0/0	coverage	-	-	-	-	-
+replay	1,4,3	321	123,2,-	ok,overlap,ok	123	5/2	4/1	ok	3/1	13/4	6,6	4008000000000000	400a000000000000
+missing	1,4,3	123	-,3,-	ok,ok,ok	3	0/0	4/1	coverage	-	-	-	-	-
