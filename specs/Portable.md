@@ -31,6 +31,10 @@ Use the triple as the compatibility key, distinct from format version 1. Bind ea
 3. Keep the implementation-specific projection, toolchain, runtime assumptions, bounds and **observed** trace in `reports.md`. In `review.md` check revision and completeness first: an unrecorded required event stream is insufficient evidence. For a complete trace, locate the first differing observation in contract order; a later correct answer cannot repair it. Check each side independently against the mathematics. Matching implementations can share a defect. If the contract is ambiguous, keep the disagreement open rather than choosing the Rust answer by default.
 4. Use the existing [property, mutation and replay rules](Charter.md#property-based-testing). Preserve the first failing prefix, including schedule and tape, when shrinking. Prove each native transition refines the relation, with separate progress evidence. For nondeterminism, trace inclusion alone does not establish equality of all allowed behaviors. Compare time and memory only after matching quality and forcing promised outputs. Do not charge a lazy implementation only for constructing an unevaluated result.
 
+## Reading the public corpus
+
+Download [Conformance.json](Conformance.json) with the existing [H1 vectors](ScoreMerge.tsv). Follow the [format 1 decoding and comparison guide](Conformance.md) for the eleven public traces below. Bind both files to a single revision. These fixtures supplement the worked profiles, not the locked decks or grading records.
+
 ## Worked profiles
 
 These are public design examples, not revisions to locked decks, new reference runs or acceptance decisions. They use exact integer or rational arithmetic except for explicitly identified binary64 observations. There are no nonfinite inputs, overflow, signed-zero distinctions or tolerance bands in the small exact domains. A wider domain needs its own rules.
