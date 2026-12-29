@@ -235,9 +235,25 @@ class HandoffTests(unittest.TestCase):
                 self.assertEqual(receipts.verify_handoff(self.expected, self.group, clean), DIGEST)
 
     def test_survivor_at_exit_is_not_repaired_by_later_cleanup(self):
-        self.stop_at(self.trace[:2], 'build-exit: surviving writer')
-        self.stop_at(self.trace[:1] + (self.trace[1]._replace(writer_tasks=0),),
-                     'build-exit: surviving writer')
+        clean = self.stream()
+        for tasks, handles in [(1, 0), (0, 1)]:
+            with self.subTest(tasks=tasks, handles=handles):
+                exit_point = clean[1]._replace(writer_tasks=tasks, writable_handles=handles)
+                prefix = (clean[0], exit_point)
+                self.stop_at(prefix, 'build-exit: surviving writer')
+                # Include retirement, successful audit and a sealed close.
+                with self.assertRaisesRegex(ValueError, '^build-exit: surviving writer$'):
+                    self.monitor(prefix + clean[2:])
+
+    def test_observer_failure_before_eof(self):
+        def interrupted(prefix):
+            yield from prefix
+            raise RuntimeError('observer disconnected')
+
+        events = self.stream()
+        for prefix in (events[:3], events):
+            with self.assertRaisesRegex(RuntimeError, '^observer disconnected$'):
+                self.monitor(interrupted(prefix))
 
     def test_dropped_or_replayed_events_and_barriers(self):
         s = self.stream()
