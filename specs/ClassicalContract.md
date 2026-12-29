@@ -46,6 +46,41 @@ This identity is a proof obligation over the reals, **not** a recommendation to 
 
 **Numerical boundary.** Rank here is a mathematical condition on input values, not an arbitrary tolerance on a computed variance. Take distinct exactly representable binary64 features `2^52` and `2^52 + 1`: the exact mean is halfway between them and population variance is `1/4`. Rounding the mean first and summing squared deviations around it can give `1/2`. A positive-variance answer is not enough. Before a floating implementation, fix representability, accumulator widths, rounding and reduction policy, overflow/underflow behavior, a conditioning domain and justified per-observation error budgets. Distinguish a mathematical rank failure from inability to resolve a finite answer. Never map a nonfinite intermediate to success or silently change estimator. No floating threshold or guarantee is accepted here.
 
+## Design E · a bounded numerical reference
+
+[Proposal for review](https://github.com/aither-computer/priory/issues/12#issuecomment-8174538933), not a restriction on every future solver. Can a small fitted predictor reproduce the correctly rounded line **without rounding the fitted moments first**? Start with an exact grid that includes both Q1 inputs and the unequal folds below. It deliberately excludes many ordinary measurements, including binary64 `0.1`. It is a reference for one fit and its predictions, not a general floating-point policy, a score rule or a change to the locked decks.
+
+### Domain and refusal order
+
+Let `h = 2⁻¹⁰`. Interpret each finite binary64 value exactly. Admit `x = h X`, `y = h Y` and request `u = h U` for integer ticks of magnitude at most `2²⁴` (physical magnitude `16,384`). Both zeros mean tick zero. No snapping, clipping, or conversion to an integer before checking membership. The smallest positive subnormal and `h/2` are off-grid. `16,384 + h` is on-grid but outside the range.
+
+Keep the validation order above, including the complete plan, all minimum counts and all mathematical rank checks on the **original** values. Then, before any fit, visit training views in plan order. In each, reject more than `65,536` training rows, then the first unsupported value in training order, feature before response. For each value check magnitude before grid membership. Report the reason, fold and, for a value, ID and field. Apply the same rule without a fold to a standalone fit. Thus `[2^52, 2^52 + 1]` fails magnitude, not rank; `[h/2, h/2]` fails rank. A valid constant response needs no special fit.
+
+For prediction, after the existing request checks, validate **all** features in request order against the same range and grid before transforming any. A bad final row cannot expose a prefix. Preserve the prior fit on a rejected replacement.
+
+### Exact observations, one rounding boundary
+
+For training count `n`, let `A = ΣX`, `B = ΣY`, `D = n ΣX² − A²`, `H = n ΣXY − AB`. In exact integers `D = Σᵢ<ⱼ (Xᵢ − Xⱼ)²`; the corresponding sum of paired differences `(Xᵢ − Xⱼ)(Yᵢ − Yⱼ)` gives `H`. Hence `D > 0` throughout the admitted domain. Even one tick of separation counts. No conditioning cutoff or intercept-only fallback.
+
+```text
+μ = h A/n                 s² = h² D/n²           s = h √D/n
+a = h B/n                 b = h H/(n √D)         z(u) = (n U − A)/√D
+p(u) = h [B D + H (n U − A)] / (n D)
+```
+
+The exact tuple `(n, A, B, D, H)` suffices for all these observations without training rows. It is not a wire format. Compare each reported quantity with **one** round-to-nearest, ties-to-even binary64 conversion of its exact value, exact zero to positive zero. Require identical bits, not a common absolute epsilon. In particular `s` is not the square root of a previously rounded variance, and `p` is not computed from displayed coefficients. The rational formula cancels the roots, not the obligation to observe a training-only scaler. For a rounding oracle, bracket the exact value by adjacent representable numbers; compare with their exact midpoint, choosing the even low significand bit on equality. For a radical compare magnitudes by squaring nonnegative sides and restore the sign. Resolve exact representable values directly.
+
+**Width obligation.** With the stated limits, `|A|, |B| ≤ 2⁴⁰`, sums of squares and absolute products are at most `2⁶⁴`, `D ≤ 2⁸⁰`, `|H| ≤ 2⁸¹`, and `|n U − A| ≤ 2⁴¹`. Thus the bracketed numerator has magnitude at most `2¹²⁰ + 2¹²²`, and the denominator after absorbing `h` is at most `2¹⁰⁶`. Widen **before** multiplication. Signed 128-bit integers suffice for these reductions and the rational prediction pair, not necessarily for midpoint tests or squaring. Exact reductions make the observations independent of traversal order, not the fit record or error order. Prove the bounds for all partial reductions, root comparisons, final conversion and captured operations separately. A nonzero prediction has magnitude at least `2⁻¹⁰⁶`; an in-domain overflow, flushed result or unresolved rounding is a failed implementation, not a license to reject hard rows.
+
+### Distinguishing cases and future checks
+
+- For `(x,y) = (0,0), (1,0), (2,2)`, `μ = 1`, `s² = 2/3`, `a = 2/3`, `b = √(2/3)`. At zero, `p = −1/3` rounds to `−0x1.5555555555555p−2`; rounding `a` before subtracting one gives `−0x1.5555555555556p−2`. A tolerance could hide the difference.
+- Train on `(0,−16384)` and `(h,16384)`. `D = 1`, `s = h/2`, `a = 0`, `b = 16384`. At `u = 16384`, return `16384 × (2²⁵ − 1)` exactly. The **input** ceiling is not an output clamp.
+- At `n = 65,536` take equal halves of `(−16384,16384)` and `(16384,−16384)`. `ΣX² = 2⁶⁴`, `D = 2⁸⁰`, `H = −D`, `p(u) = −u`. A 64-bit sum fails even though the output is small. One extra row fails the count limit. Replacing a good fit with an off-grid final response must not change predictions from the good fit.
+- **E1, exact line.** Enumerate ordered triples of tick pairs from `{-1,0,1}²`. Separate constant-feature triples; for each other triple and each request tick in `{-1,0,1}`, compare the raw-sum formula to independently centered rational residuals and pairwise differences. Reverse the training order; require identical numeric observations. For larger generated cases shrink by removing rows and reducing tick magnitudes while preserving rank and the same discrepancy. Retain the original and smallest witness. **E2, rejection.** Vary one field at a time at the boundaries above; shrink toward the nearest offending value without changing the first diagnostic or observable old fit. Include the premature-rounding and narrow-sum controls before any new seeds.
+
+Future proof work must connect these observations to the real minimizer, deterministic refusals and atomic publication, not just the arithmetic identities. Benchmark exact and alternative implementations only at equal output bits, including conversion costs, widely separated and adjacent ticks, and late refusal. Target linear work in supplied training and request rows and constant numeric storage per fit; measure wide arithmetic and scratch on 32-bit targets separately. No theorem, timing, score precision or general binary64 fit is claimed.
+
 ## A new worked example: unequal folds, imperfect predictions
 
 This is **not** another Q1 grade. Use IDs `p q r s t`, features `0 1 2 3 4`, responses `0 0 2 3 5` in that order. The first training triple is not collinear. An oracle that interpolates just its endpoints will fail.
