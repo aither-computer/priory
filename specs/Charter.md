@@ -78,6 +78,8 @@ For all four paper packets, the differential comparison is a hand derivation aga
 
 One directory `specs/<capability-id>/` per packet. Write plain Markdown. Refer to a shared model by relative link; do not fork it. These are the required fields, not a serialization protocol.
 
+For new or revised capabilities, use the [portable profile section](Portable.md#section-to-put-in-the-packet-contract) inside the contract. Specify the observable promise independently of a language, then give each implementation’s mapping and evidence in the existing report and review. The examples cover deterministic scoring, supplied noise and stateful restart. No change to locked packet revisions or verdicts.
+
 | Artifact | Required contents | Why a reviewer needs it |
 | --- | --- | --- |
 | `README.md` · contract | ID, revision, stage and decision owner; goal, dependencies, scope, exclusions and differences; reference record; inputs, observables, errors, comparison, progress, proof obligations, public example, limits and replay | Derive the answer without looking at the key. |
