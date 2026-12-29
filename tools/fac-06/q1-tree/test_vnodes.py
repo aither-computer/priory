@@ -76,6 +76,18 @@ class VnodeTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, f'^{role}: vnode invalidated'):
                     self.monitor(produce(path, index))
 
+    def test_output_write_via_descriptor_retained_across_build_exit(self):
+        def produce():
+            with self.dst.open('r+b', buffering=0) as held:
+                yield from self.events[:2]
+                os.pwrite(held.fileno(), b'X', 0)
+                os.pwrite(held.fileno(), b't', 0)
+                self.assertEqual(self.dst.read_bytes(), b'tree')
+                yield from self.events[2:]
+
+        with self.assertRaisesRegex(ValueError, '^tree: vnode invalidated'):
+            self.monitor(produce())
+
     def test_rename_and_restore_during_writable_build(self):
         def produce():
             yield self.events[0]

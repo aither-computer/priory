@@ -260,14 +260,13 @@ def monitor_vnodes(expected: Binding, writer_group: str, events: Iterable[Handof
         def observed():
             check([watch(inputs, frozen), watch(tree, identity)])
             for point in events:
+                # Drain identity changes before modifying the registration.
+                # Cover B4's receipt validation itself, not just later events.
                 check()
-                yield point
-                # B4 has now validated the build report and zero survivors.
-                # Tighten the watch before letting the producer advance.
-                if point.stage == 'build-exit':
+                if type(point) is HandoffPoint and point.stage == 'build-exit':
                     check([watch(tree, frozen)])
-                else:
-                    check()
+                yield point
+                check()
             check()  # The source can change a file while reporting EOF.
 
         return monitor_handoff(expected, writer_group, observed())
