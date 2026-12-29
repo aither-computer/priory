@@ -2,8 +2,13 @@
 
 import hashlib
 import json
+import os
 import re
+import select
+import stat
+import sys
 from collections.abc import Iterable
+from contextlib import ExitStack, closing
 from typing import NamedTuple
 
 
@@ -203,3 +208,65 @@ def monitor_handoff(expected: Binding, writer_group: str,
     if not closed:
         raise ValueError('incomplete stream')
     return digest
+
+
+def vnode_id(run: str, fd: int) -> str:
+    """Run-local identity, valid only while the reserved file stays pinned."""
+    if not _hex(run):
+        raise ValueError('expected run')
+    info = os.fstat(fd)
+    if not stat.S_ISREG(info.st_mode):
+        raise ValueError('expected regular file')
+    key = f'{info.st_dev}:{info.st_ino}'.encode('ascii')
+    return hashlib.sha256(b'Q1-vnode-v1\x00' + bytes.fromhex(run) + key).hexdigest()
+
+
+def monitor_vnodes(expected: Binding, writer_group: str, events: Iterable[HandoffPoint],
+                   *, inputs_fd: int, tree_fd: int) -> str:
+    """Veto a B4 handoff on macOS notifications for two synthetic files."""
+    if sys.platform != 'darwin':
+        raise NotImplementedError('macOS vnode observer required')
+    _reservation(expected, writer_group)
+    with ExitStack() as stack:
+        # Closing a watched descriptor removes its registration. Own both
+        # duplicates until after the last poll, including on observer failure.
+        inputs = os.dup(inputs_fd)
+        stack.callback(os.close, inputs)
+        tree = os.dup(tree_fd)
+        stack.callback(os.close, tree)
+        if snapshot_id(vnode_id(expected.run, inputs),
+                       vnode_id(expected.run, tree)) != expected.snapshots:
+            raise ValueError('vnode reservation')
+
+        queue = stack.enter_context(closing(select.kqueue()))
+        identity = (select.KQ_NOTE_DELETE | select.KQ_NOTE_RENAME |
+                    select.KQ_NOTE_LINK | select.KQ_NOTE_REVOKE)
+        frozen = identity | select.KQ_NOTE_WRITE | select.KQ_NOTE_EXTEND | select.KQ_NOTE_ATTRIB
+
+        def watch(fd, notes):
+            return select.kevent(fd, filter=select.KQ_FILTER_VNODE,
+                                 flags=select.KQ_EV_ADD, fflags=notes)
+
+        def check(changes=None):
+            # Aggregation is sufficient for a veto, never for counting events.
+            pending = queue.control(changes, 1, 0)
+            if pending:
+                event = pending[0]
+                if event.flags & select.KQ_EV_ERROR:
+                    raise OSError(event.data, 'vnode registration')
+                role = 'inputs' if event.ident == inputs else 'tree'
+                raise ValueError(f'{role}: vnode invalidated (flags={event.fflags:#x})')
+
+        def observed():
+            check([watch(inputs, frozen), watch(tree, identity)])
+            for point in events:
+                # Drain identity changes before modifying the registration.
+                # Cover B4's receipt validation itself, not just later events.
+                check()
+                if type(point) is HandoffPoint and point.stage == 'build-exit':
+                    check([watch(tree, frozen)])
+                yield point
+                check()
+            check()  # The source can change a file while reporting EOF.
+
+        return monitor_handoff(expected, writer_group, observed())
