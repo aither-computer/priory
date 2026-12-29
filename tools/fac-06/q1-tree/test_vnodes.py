@@ -1,4 +1,4 @@
-"""Darwin-only native vetoes on an otherwise clean synthetic B4 stream."""
+"""Native file vetoes on an otherwise clean synthetic B4 stream."""
 
 import hashlib
 import os
@@ -10,7 +10,7 @@ from pathlib import Path
 from test_receipts import AUDIT, BINDING, BUILD, DIGEST, receipts
 
 
-@unittest.skipUnless(sys.platform == 'darwin', 'requires macOS vnode notifications')
+@unittest.skipUnless(sys.platform in ('darwin', 'linux'), 'requires kqueue or inotify')
 class VnodeTests(unittest.TestCase):
     def setUp(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory(dir=os.environ['TMPDIR'])))
@@ -94,6 +94,48 @@ class VnodeTests(unittest.TestCase):
             moved = self.dst.rename(self.dst.with_name('moved'))
             moved.rename(self.dst)
             yield from self.events[1:]
+
+        with self.assertRaisesRegex(ValueError, '^tree: vnode invalidated'):
+            self.monitor(produce())
+
+    if sys.platform == 'linux':
+        def test_writable_close_without_writing_after_build_exit(self):
+            def produce():
+                with self.dst.open('r+b'):
+                    yield from self.events[:2]
+                self.assertEqual(self.dst.read_bytes(), b'tree')
+                yield from self.events[2:]
+
+            with self.assertRaisesRegex(ValueError, '^tree: vnode invalidated'):
+                self.monitor(produce())
+
+    def test_transient_hard_link_during_writable_build(self):
+        def produce():
+            yield self.events[0]
+            alias = self.dst.with_name('alias')
+            os.link(self.dst, alias)
+            alias.unlink()
+            self.assertEqual(self.dst.stat().st_nlink, 1)
+            yield from self.events[1:]
+
+        with self.assertRaisesRegex(ValueError, '^tree: vnode invalidated'):
+            self.monitor(produce())
+
+    def test_unlinked_input_still_readable_through_pinned_handle(self):
+        def produce():
+            yield from self.events[:5]
+            self.src.unlink()
+            self.assertEqual(self.inputs.read(), b'input')
+            yield from self.events[5:]
+
+        with self.assertRaisesRegex(ValueError, '^inputs: vnode invalidated'):
+            self.monitor(produce())
+
+    def test_preserve_identity_watch_after_build_exit(self):
+        def produce():
+            yield from self.events[:2]
+            self.dst.rename(self.dst.with_name('moved')).rename(self.dst)
+            yield from self.events[2:]
 
         with self.assertRaisesRegex(ValueError, '^tree: vnode invalidated'):
             self.monitor(produce())
