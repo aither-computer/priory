@@ -99,5 +99,90 @@ class ReceiptTests(unittest.TestCase):
             self.reject('mismatch: ' + key, audit=capture('audit', **{key: value}))
 
 
+class HandoffTests(unittest.TestCase):
+    def setUp(self):
+        # Compute the expected binding without using the observer's encoder.
+        inputs, tree = b'i' * 32, b't' * 32
+        pair = hashlib.sha256(b'Q1-handoff-v1' + bytes(1) + inputs + tree).hexdigest()
+        self.expected = BINDING._replace(snapshots=pair)
+        self.group = 'a' * 64
+        build = BUILD._replace(binding=self.expected)
+        audit = AUDIT._replace(binding=self.expected)
+
+        def point(i, name, tasks, handles, fenced, readonly, report=None):
+            return receipts.HandoffPoint(i, name, self.expected, inputs.hex(), tree.hex(),
+                                         self.group, tasks, fenced, handles, 0 if readonly else 1,
+                                         True, readonly, report)
+
+        self.trace = (
+            point(0, 'build-start', 1, 0, False, False),
+            point(1, 'build-exit', 2, 1, False, False, build),
+            point(2, 'retired', 0, 0, True, False),
+            point(3, 'sealed', 0, 0, True, True),
+            point(4, 'audit-start', 0, 0, True, True),
+            point(5, 'audit-exit', 0, 0, True, True, audit),
+        )
+
+    def reject(self, trace, reason):
+        with self.assertRaises(ValueError) as error:
+            receipts.verify_handoff(self.expected, self.group, trace)
+        self.assertEqual(str(error.exception), reason)
+
+    def change(self, i, reason, **fields):
+        with self.subTest(stage=self.trace[i].stage, fields=fields):
+            point = self.trace[i]._replace(**fields)
+            self.reject(self.trace[:i] + (point,) + self.trace[i+1:], reason)
+
+    def test_descendants_gone_before_seal(self):
+        self.assertEqual(receipts.verify_handoff(self.expected, self.group, self.trace), DIGEST)
+
+    def test_no_skipped_reordered_or_extra_barriers(self):
+        t = self.trace
+        self.reject(t[:2] + t[3:], 'incomplete handoff')
+        self.reject(t + (t[-1],), 'incomplete handoff')
+        self.reject(t[:2] + (t[3], t[2]) + t[4:], 'retired: order')
+        self.change(3, 'sealed: order', stage='audit-start')
+        self.change(4, 'audit-start: order', sequence=5)
+        self.change(0, 'build-start: order', sequence=False)
+
+    def test_matching_receipts_cannot_hide_snapshot_substitution(self):
+        for i, point in enumerate(self.trace):
+            self.change(i, point.stage + ': snapshot', inputs='b' * 64)
+            self.change(i, point.stage + ': snapshot', tree='c' * 64)
+            self.change(i, point.stage + ': writable inputs', inputs_readonly=False)
+            self.change(i, point.stage + ': binding', binding=BINDING)
+            self.change(i, point.stage + ': binding', writer_group='d' * 64)
+        self.change(3, 'snapshot identities', tree=self.trace[3].inputs)
+        self.change(4, 'snapshot identities', inputs='')
+        self.change(5, 'audit-exit: snapshot', inputs=self.trace[5].tree, tree=self.trace[5].inputs)
+
+    def test_empty_group_alone_is_not_retirement(self):
+        self.change(0, 'build-start: missing writer', writer_tasks=0)
+        for i in range(2, 6):
+            stage = self.trace[i].stage
+            self.change(i, stage + ': writer group', writer_fenced=False)
+            self.change(i, stage + ': writer group', writer_tasks=1)
+            self.change(i, stage + ': retained writer', writable_handles=1)
+        self.change(2, 'retired: counters', writer_tasks=False)
+        self.change(2, 'retired: counters', writable_handles=-1)
+        self.change(3, 'sealed: counters', writable_views=0.0)
+
+    def test_readonly_mount_does_not_exclude_writable_aliases(self):
+        self.change(1, 'build-exit: tree mounts', writable_views=2)
+        self.change(2, 'retired: tree mounts', tree_readonly=True, writable_views=0)
+        for i in range(3, 6):
+            stage = self.trace[i].stage
+            self.change(i, stage + ': tree mounts', tree_readonly=False)
+            self.change(i, stage + ': tree mounts', writable_views=1)
+
+    def test_exit_reports_still_must_agree(self):
+        self.change(1, 'build-exit: missing capture', capture=None)
+        self.change(3, 'sealed: unexpected capture', capture=BUILD)
+        self.change(5, 'audit: binding', capture=AUDIT)
+        self.change(1, 'build: exit', capture=self.trace[1].capture._replace(exit_code=1))
+        different = capture('audit', treeSha256='e' * 64)._replace(binding=self.expected)
+        self.change(5, 'mismatch: treeSha256', capture=different)
+
+
 if __name__ == '__main__':
     unittest.main()
