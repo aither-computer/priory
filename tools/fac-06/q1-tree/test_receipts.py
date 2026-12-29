@@ -184,5 +184,98 @@ class HandoffTests(unittest.TestCase):
         self.change(5, 'mismatch: treeSha256', capture=different)
 
 
+    def stream(self, changes=()):
+        events = []
+        for point in self.trace:
+            if point.stage == 'build-exit':
+                point = point._replace(writer_tasks=0, writable_handles=0)
+            events.append(point)
+            for stage, fields in changes:
+                if stage == point.stage:
+                    events.append(point._replace(stage='change', capture=None, **fields))
+        events.append(self.trace[-1]._replace(stage='closed', capture=None))
+        return tuple(p._replace(sequence=i) for i, p in enumerate(events))
+
+    def monitor(self, events):
+        return receipts.monitor_handoff(self.expected, self.group, events)
+
+    def stop_at(self, prefix, reason):
+        def guarded():
+            yield from prefix
+            self.fail('observer advanced after the first fault')
+        with self.assertRaises(ValueError) as error:
+            self.monitor(guarded())
+        self.assertEqual(str(error.exception), reason)
+
+    def test_stream_accepts_changes_and_waits_for_close(self):
+        events = self.stream([('build-start', dict(writer_tasks=3, writable_handles=2)),
+                              ('build-exit', {}), ('retired', {}), ('sealed', {}),
+                              ('audit-start', {}), ('audit-exit', {})])
+        self.assertEqual(self.monitor(iter(events)), DIGEST)
+        for n in range(len(events)):
+            with self.assertRaisesRegex(ValueError, '^incomplete stream$'):
+                self.monitor(events[:n])
+        self.stop_at(events + (events[-1],), 'event after close')
+
+    def test_transient_violations_before_restoration(self):
+        for phase, fields, reason in [
+                ('build-start', dict(writable_views=2), 'tree mounts'),
+                ('build-exit', dict(writer_tasks=1), 'surviving writer'),
+                ('retired', dict(writable_handles=1), 'retained writer'),
+                ('sealed', dict(tree='f' * 64), 'snapshot'),
+                ('audit-start', dict(inputs_readonly=False), 'writable inputs'),
+                ('audit-exit', dict(writable_views=1), 'tree mounts')]:
+            with self.subTest(phase=phase):
+                events = self.stream([(phase, fields)])
+                index = next(i for i, p in enumerate(events) if p.stage == 'change')
+                self.stop_at(events[:index+1], 'change: ' + reason)
+                # The same six barriers alone cannot distinguish this stream.
+                barriers = [p for p in events if p.stage not in ('change', 'closed')]
+                clean = tuple(p._replace(sequence=i) for i, p in enumerate(barriers))
+                self.assertEqual(receipts.verify_handoff(self.expected, self.group, clean), DIGEST)
+
+    def test_survivor_at_exit_is_not_repaired_by_later_cleanup(self):
+        clean = self.stream()
+        for tasks, handles in [(1, 0), (0, 1)]:
+            with self.subTest(tasks=tasks, handles=handles):
+                exit_point = clean[1]._replace(writer_tasks=tasks, writable_handles=handles)
+                prefix = (clean[0], exit_point)
+                self.stop_at(prefix, 'build-exit: surviving writer')
+                # Include retirement, successful audit and a sealed close.
+                with self.assertRaisesRegex(ValueError, '^build-exit: surviving writer$'):
+                    self.monitor(prefix + clean[2:])
+
+    def test_observer_failure_before_eof(self):
+        def interrupted(prefix):
+            yield from prefix
+            raise RuntimeError('observer disconnected')
+
+        events = self.stream()
+        for prefix in (events[:3], events):
+            with self.assertRaisesRegex(RuntimeError, '^observer disconnected$'):
+                self.monitor(interrupted(prefix))
+
+    def test_dropped_or_replayed_events_and_barriers(self):
+        s = self.stream()
+        self.stop_at(s[:2] + (s[3],), 'event sequence')
+        self.stop_at(s[:2] + (s[1],), 'event sequence')
+        self.stop_at(s[:2] + (s[2]._replace(stage='lost'),), 'observer loss')
+        self.stop_at(s[:2] + (s[2]._replace(stage='sealed'),), 'expected retired')
+        self.stop_at((s[0]._replace(stage='change'),), 'expected build-start')
+        self.stop_at(s[:-1] + (s[-1]._replace(tree_readonly=False),), 'closed: tree mounts')
+
+    def test_stream_checks_each_report_before_advancing(self):
+        s = self.stream()
+        self.stop_at(s[:1] + (s[1]._replace(capture=s[1].capture._replace(exit_code=1)),),
+                     'build: exit')
+        bad = capture('audit', bytes=100_000_001)._replace(binding=self.expected)
+        self.stop_at(s[:5] + (s[5]._replace(capture=bad),), 'mismatch: bytes')
+
+    def test_stream_inclusive_event_limit(self):
+        s = self.stream([('sealed', {})] * (4096 - 7))
+        self.assertEqual(self.monitor(iter(s)), DIGEST)
+        self.stop_at(self.stream([('sealed', {})] * (4097 - 7)), 'event limit')
+
+
 if __name__ == '__main__':
     unittest.main()
