@@ -53,6 +53,22 @@ Here `writer_fenced` records the completed retirement barrier, false during the 
 
 The trusted supervisor must block phase transitions until the monitor consumes their prerequisite barriers, enforce time, capture and queue bounds outside this iterator, stop and discard the run on failure, and maintain protection through any later use. A stalled source cannot be timed out by a synchronous consumer. A lying or incomplete collector that reports no loss can still fool it. Neither a validated stream nor B3's six observations authorize a loader.
 
+## B5 · live invalidation of two synthetic files on macOS
+
+[Scope](https://github.com/aither-computer/priory/issues/8#issuecomment-8195072934). This is a **veto on B4**, not a replacement for its trusted event source. One regular file stands for the input and a distinct regular file stands for the output. No package, directory walk, guest or loader. On macOS use the B2 fixture copy plus `test_vnodes.py`. Allow [vnode notifications](https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/kqueue.2.html) and writes only under a fresh private `TMPDIR`. Keep the source and TSVs read-only, no user data, forks or network. Use the same B2 time, process, capture and scratch bounds.
+
+```sh
+timeout -k 1s 120s python3 -I -S -B -m unittest discover -s tools/fac-06/q1-tree -p 'test_[rv]*.py' -v
+```
+
+Require the native cases to run, not skip. Verify the scratch directory is empty afterwards. B2’s original offline command does not exercise these cases.
+
+1. Reserve a fresh run and retain both open files before allowing changes. `vnode_id(run, fd)` hashes ASCII `Q1-vnode-v1`, a zero byte, the decoded run ID and ASCII decimal `device:inode`. These numbers alone are reusable. Pin the objects across reservation and monitoring. Bind their IDs in input/output order with B3’s `snapshot_id`. Never derive the reservation from the incoming stream.
+2. Call `monitor_vnodes(expected, writer_group, events, inputs_fd=..., tree_fd=...)` while the producer is quiescent. The observer duplicates both handles and checks the reservation before advancing the producer. Both files are watched for unlink, rename, link count change and revocation. Writes, extensions and attribute changes also invalidate the input from registration and the output immediately after successful `build-exit` validation, before requesting retirement. The synthetic producer must not change the output during that transition.
+3. A queued notification aborts the handoff even if the original bytes or name are restored. Registration and polling errors propagate. The monitor checks at transfers of control and again after EOF; successful return is still only the B4 digest. Constant retained resources: two duplicate descriptors, one queue, two registrations, bounded polls per record. No product performance claim.
+
+The kernel can coalesce notifications. Treat one as sufficient to reject; silence does **not** prove completeness. The monitor cannot interrupt a blocked iterator, observe ancestor or mount substitution, certify the path presented to another process, police writer groups or protect the files after the last poll. Keep the external deadline and independent B4 controls. The file tests exercise actual notifications, not actual mount or cgroup state.
+
 ## Contract for later independent review — not a launch authorization
 
 1. Before use, require a fresh #2 assignment, exact-revision automated review and explicit authority for the real operations. Verify the complete parent lock, rights, closure and resolver result using the preflight. A trusted external supervisor must verify its own code, this guest and the signed runtime, and pin the same private input snapshots across all phases. Use the reviewed empty Linux x86-64 namespace, CPython 3.12.16 with `-I -S -B`, only the locked runtime paths, guest code, three tables under `/locks` and the exact seven wheel snapshots under `/wheels`, all read-only. Exclude acquisition code, source archive, resolver, caches, host store and unrelated mounts. No network, untrusted writers, credentials, capabilities or research inputs. The guest checks interpreter flags and mount status but cannot attest its namespace, closure, provenance or isolation.
