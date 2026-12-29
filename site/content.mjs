@@ -1,6 +1,20 @@
 // Each worked case is paired with its model and configuration at build time.
 export const examples = [
   {
+    model: 'ScoreMerge', slug: 'merge-scores', area: 'Metrics',
+    title: 'Which average did you ask for?',
+    summary: 'Three predictions give a mean squared error of 14/3 per row or 23/4 per fold. The difference is who gets equal weight.',
+    body: `<h2>Match by ID before adding</h2>
+      <p>Predict 1, 4 and 2 for rows 1, 2 and 3. The labels arrive in a different order: row 3 has target 5, row 1 has 0 and row 2 has 2. Match by ID and the squared errors are 1, 4 and 9.</p>
+      <p>Put rows 1 and 2 in the first fold and row 3 in the second. Giving each row equal weight yields <strong>(1 + 4 + 9) / 3 = 14/3</strong>. Giving each fold equal weight yields <strong>(5/2 + 9) / 2 = 23/4</strong>. The second calculation gives row 3 half the weight of the whole evaluation.</p>
+      <h2>Reject the whole delivery</h2>
+      <p>First receive row 1. Next receive rows 1 and 2 together. Row 1 is a duplicate, so reject both. A final delivery of rows 2 and 3 must still succeed. Without it, three row occurrences would hide two missing rows.</p>
+      <h2>Round only at the end</h2>
+      <p>The model uses a small ruler marked in halves. The equal-fold score 5.75 is halfway between ticks 11 and 12. Choose the even tick, 12. Change the last prediction to 3 and the equal-fold score becomes 3.25. This time choose tick 6, not 7.</p>
+      <p><a download href="/specs/ScoreMerge.tsv">Download six worked cases (TSV)</a>. A dash means an empty delivery or an absent result. The fold columns store sum and count, not a quotient. The final two columns are binary64 bits in hexadecimal, rounded from the exact ratios, not from the half ticks.</p>
+      <p class="note">The model checks the small ruler. It does not verify a floating-point implementation.</p>`,
+  },
+  {
     model: 'FoldPlan', slug: 'validate-folds', area: 'Classical ML',
     title: 'Count each training row',
     summary: 'A split can hold out every row exactly once and still give one training row twice the weight.',
@@ -109,6 +123,17 @@ Accuracy of all rows   (1 + 0) / 4 = 25%</code></pre>
 ];
 
 export const posts = [
+  {
+    slug: 'a-reference-without-a-rust-dependency', date: '2026-12-29',
+    title: 'What should travel with a model?',
+    summary: 'A second implementation should be able to reproduce the answer without copying the first one.',
+    body: `<p>We plan to build Priory in Rust as the reference implementation. Suppose someone later wants to express the same scoring rule as a pure fold in Haskell or a parallel reduction in Bend2. Which details have to survive?</p>
+      <h2>Keep the decisions, not the loop</h2>
+      <p>In our <a href="/examples/merge-scores/">three-row example</a>, a delivery containing one repeated row and one new row must be rejected as a unit. A parallel worker can compute both losses ahead of time. It cannot commit the new row before learning that its partner was a duplicate.</p>
+      <p>That distinction is why we specify the replies as well as the final score. A different representation can make the rule easier to prove or faster to run. If it exposes a case we missed, we want that example back in the shared contract.</p>
+      <h2>What if the answers differ?</h2>
+      <p>Check the mathematics and the recorded inputs. The Rust answer can be wrong too. Each implementation needs its own proof and measurements. The worked cases are a starting point, not a claim that any of these implementations ships today.</p>`,
+  },
   {
     slug: 'the-old-ticket', date: '2026-12-22',
     title: 'The worker with the old ticket',

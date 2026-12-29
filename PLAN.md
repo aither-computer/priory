@@ -434,6 +434,16 @@ If the factory cannot distinguish something important, explicitly narrow the cla
 
 ## 8. Product architecture to test, not assume
 
+### Rust as the reference, mathematics as the contract
+
+[Design decision](https://github.com/aither-computer/priory/issues/12#issuecomment-8188545513). Build one cohesive Rust library as Priory’s **reference implementation**. Write each capability so an implementer can derive it without reading Rust. If the reference and another implementation disagree, check the pinned contract and independent oracle. A Rust bug does not become a compatibility rule. If the contract leaves the outcome open unintentionally, preserve the smallest disagreement and settle it in the specification before claiming parity.
+
+- **Shared semantics.** Name the revision and capability, mathematical domain, identity and ordering rules, transitions, failure precedence, what remains observable after rejection, and progress assumptions. State which comparisons require exact bits, a justified error bound, a supplied random tape or a distributional law. Include portable inputs, expected observations and counterexamples independent of native layouts and test frameworks. Start with [scoring](specs/ClassicalContract.md#portable-scoring-contract-h1).
+- **Local design.** Specify the map from native values, errors and execution traces to those observations, not a translation of Rust traits, lifetimes or loops. A Haskell implementation could return immutable reductions; a Bend2 implementation could reduce disjoint branches in parallel. Neither may let evaluation order pick a different error, duplicate a row or expose a partial result. Feed a better law or counterexample discovered in a port back into the shared contract.
+- **Separate evidence.** Replay the same vectors against independent mathematics and the pinned Rust reference when available. Prove each implementation refines the contract under its own compiler, arithmetic, memory and scheduling assumptions. Rust’s Anneal/Lean evidence does not transfer. Measure each at matched quality, accounting for materialization, time and peak live memory. Require portable resource guarantees where the capability promises them; keep Rust packaging and backend constraints local.
+
+This is a requirement on specifications, not a second package, a code generator or an assignment to implement a port.
+
 ### One package, optional capabilities
 
 Publish **one library crate named `priory`**. The conceptual “subcrates” are Rust modules inside it, not sibling packages. One version, one documentation surface and one compatibility policy. Cargo features enable capabilities; they must not change the meaning of an existing method. Feature unification is additive: backend, precision, seed and device selection belong to explicit runtime configuration, never “whichever feature won”.

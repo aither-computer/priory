@@ -168,6 +168,39 @@ Round only the requested final ratio using F's nearest-even, gradual-underflow a
 - **SCORE-JOIN.** Fix the five reported predictions and fold tags above. Permute labels alone in all `120` orders. Compare integer reductions against exact ratios of the supplied floats joined by ID. Preserve the inverted-pair control (`200`, not `136`). Duplicate an ID across shards while omitting another: even a correct total count cannot admit it.
 - **SCORE-MERGE.** Assign each of the five IDs independently to one of three named shards, allowing empty shards. For every assignment and delivery permutation compare both binary parenthesizations to a direct joined reduction, including every fold count and sum. Compare to an independent mean of exact row losses, not to the same reducer run twice. Shrink a failure by removing rows while retaining the disputed scope, nonempty folds, and first discrepancy. For rejection retain the prior state and the offending delivery order. Prove disjoint-union associativity, cache preservation on error, checked widths and final rounding separately; arithmetic checks do not exercise a transaction or constitute a proof.
 
+## Portable scoring contract H1
+
+[Decision](https://github.com/aither-computer/priory/issues/12#issuecomment-8188545513) · [reference policy](../PLAN.md#rust-as-the-reference-mathematics-as-the-contract) · [model](ScoreMerge.tla) · [configuration](ScoreMerge.cfg) · [public vectors](ScoreMerge.tsv). H1 is a finite instance of G, not a change to its precision policy. Its inputs are already validated, single-revision batches. The evidence must travel without a Rust API, integer layout or chosen execution schedule.
+
+### Observable operations
+
+1. Join the reported predictions in order `1,2,3` with labels `(1,0), (2,2), (3,5)` supplied in any order. Fold 1 owns rows `1,2`, fold 2 owns `3`. A batch `1,4,2` gives losses `1,4,9`; `1,4,3` gives `1,4,4`. Start with no accepted IDs and two zero `(sum of squared errors, count)` pairs.
+2. Offer three subsets in order. If **any** ID is already accepted, reply `overlap` and preserve the entire prior state, including contributions and any cached observations. Otherwise reply `ok`, adding exactly those IDs and their per-fold statistics. The empty subset changes nothing. A rejected call consumes one offer, not a row. The caller may continue. The abstract state is an observation for refinement, not a demand to export internal buffers.
+3. Finalize once after the third reply. Missing IDs mean `coverage` with neither result. Otherwise return `ok` with the pooled and equal-fold values in that order, using G. No earlier publication. Preserve state in both cases. For `1,12,23`, the middle offer contributes **neither** ID. The last offer must still succeed. By contrast `1,12,-` supplies three row occurrences but covers only row 1.
+
+A sequential fold and a parallel tree may compute the same disjoint sums differently. Preserve the specified offer order for deciding which calls commit. Force enough of a lazy result at each observation to expose required errors then, not when a later consumer forces the score. Grant no credit for an exception after publication. Compare outcomes at every boundary, not execution time or addresses. Prove checked representation, failure atomicity and progress for the actual implementation separately.
+
+### Replaying ScoreMerge.tsv
+
+H1 vectors are UTF-8, tab-separated with one header, LF lines and no quoting. Commas separate ordered elements inside a field. Each prediction is an exact decimal integer; `label_order` lists IDs, not new targets. Each offer and `accepted` encode a set by increasing single digits, `-` for empty. `fold1_sse_n` and `fold2_sse_n` are literal pairs `sum/count` **without division**; `0/0` means no rows. The remaining fields after `final` are absent (`-`) on rejection. Otherwise compare the two exact ratios by cross multiplication with positive denominators.
+
+- **Model observation:** `half_ticks` is the pair of nearest-even integers for twice each exact ratio. `23/4` lands between ticks 11 and 12; `13/4` between 6 and 7. Choose 12 and 6 respectively. In the second batch both scores display as 6 ticks despite unequal exact values.
+- **Binary64 observation:** convert each exact ratio directly, never via the half ticks. The last two fields encode IEEE 754 bits as 16 hexadecimal digits, most significant first, without a host byte-order assumption. For `14/3`, the normalized significand is `14 × 2^50 / 3` before integer rounding. It rounds up. The other three ratios are dyadic. These fields exercise G, not the bounded TLC rounding operator.
+
+For replay, compute a direct ID-to-loss table independently of the implementation. At every prefix, scan the accepted IDs to reconstruct each fold pair; check replies, exact state, final status and the chosen observation profile. Retain input order and the first divergence when shrinking. In addition to the six examples, cross both batches, all six label orders and all `8³` offer sequences. Preserve both tie directions and cases where a rejected overlap contains a new ID.
+
+### Bounded checks and limits
+
+Use the [pinned replay](README.md#replaying-the-specifications) with `check_tlc ScoreMerge`. Require `AtomicOffers`, `ExactByID`, `Publication` and eventual `Returns` under weak fairness of `Next`. The membership oracle replays the offer prefix; independent fixed losses and hand-derived ratios check the reducer. For each mutation use a fresh disposable copy of the same pair, the same TLC command and **exit 12 with the named invariant**:
+
+| Single change | First distinguishing observation |
+| --- | --- |
+| In `Loss`, read `Labels[r].value` instead of `Labels[j].value` | `ExactByID`: a permuted label order changes an accepted row’s loss. |
+| In `Offer`, replace `seen \cap s = {}` with `(s = {} \/ ~(s \subseteq seen))` | `AtomicOffers`: the empty offer still succeeds but a partial overlap admits new members. |
+| In `Report`, change `low % 2 = 1` to `low % 2 = 0` | `Publication`: a midpoint goes to the odd tick. |
+
+The finite model assumes valid labels and fixed folds. It does not model G’s structural and numeric validation, binary64 rounding, arbitrary merge trees, cache storage or concurrent execution. Those require separate evidence. Neither a finite replay nor Rust agreement establishes a proof for another language.
+
 ## Review and falsification plan
 
 | Claim to prove | Independent check or mutation | Boundary still open |

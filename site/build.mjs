@@ -82,6 +82,7 @@ page('/docs/', 'Documentation', 'The design of Priory, its planned Cargo feature
 <h2 id="verification">What verification means</h2>
 <p>A TLA+ specification describes states, the transitions between them and the conditions that must hold. TLC checks those conditions for a finite configuration. For example, the <a href="/examples/resume-training/">training model</a> asks whether a resumed experiment takes the same steps as an uninterrupted one.</p>
 <p>Our plan is to use <a href="https://github.com/google/anneal">Anneal</a> and Lean 4 to verify the Rust implementation against the contracts. Checking a finite model does not prove Rust correctness, the accuracy of an external numerical kernel or the convergence of a sampler.</p>
+<p>Rust is the planned reference implementation. The mathematical contracts define the results and errors, independently of Rust syntax or data layout. Our <a href="/examples/merge-scores/">scoring example</a> gives the same inputs and expected observations to any implementation. Each needs its own evidence.</p>
 <p>We also check the process that judges a change. <a href="https://github.com/aither-computer/factory/tree/d24ad2dc4f0a46addae0d4e0ac1e9a3e03fc819f">Aither Factory</a> describes how projects can share evidence rules without sharing credentials or runtime dependencies. Its <a href="https://github.com/aither-computer/factory/blob/d24ad2dc4f0a46addae0d4e0ac1e9a3e03fc819f/models.md">delivery model</a> explores what happens when an assignment expires, a proof goes stale or a performance check fails. It checks a proposed protocol, not a live CI installation.</p>
 <p>We also plan to use <strong>property-based testing</strong>. In the <a href="/examples/train-test-leakage/">pipeline example</a>, change a held-out value from 8 to 800. The prediction for that row may change, but the scaler fitted on the training rows must stay the same. We’ll generate variations, reduce failures to small examples and keep them as regression tests. Finding one counterexample disproves a rule; passing many examples doesn’t prove it.</p>
 <h2 id="run">Run a model</h2>
@@ -134,6 +135,7 @@ const models = readdirSync('../specs').filter(file => file.endsWith('.tla')).map
 if (models.sort().join() !== examples.map(e => e.model).sort().join()) throw new Error('Every TLA+ model needs a matching worked example.');
 rmSync(assets, { force: true, recursive: true });
 cpSync('assets', assets, { recursive: true });
+cpSync('../specs/ScoreMerge.tsv', join(assets, 'specs/ScoreMerge.tsv'));
 for (const model of models) {
   for (const ext of ['tla','cfg']) {
     const file = `specs/${model}.${ext}`;

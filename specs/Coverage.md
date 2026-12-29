@@ -1,8 +1,10 @@
 # S0 · Source coverage ledger
 
-**Revision 2 · [#6](https://github.com/aither-computer/priory/issues/6) · Open.** Every input has a review route. Only **79 of 8,681 paths** have a symbol trace here: 42 starting files and 37 additional paths. The other 8,602 have a review question but no symbol trace here. Even the 79 have open remainder. **Zero whole paths or exclusions signed off in this ledger.** No source may be retired on this evidence.
+**Revision 3 · [#6](https://github.com/aither-computer/priory/issues/6) · Open.** Every input has a review route. Only **79 of 8,681 paths** have a symbol trace here: 42 starting files and 37 additional paths. The other 8,602 have a review question but no symbol trace here. Even the 79 have open remainder. **Zero whole paths or exclusions signed off in this ledger.** No source may be retired on this evidence.
 
 [Revision 1](https://github.com/aither-computer/priory/blob/766a81745fcd77e318bdded98ecc49f0066f6a420ab9954bbac45b72dbeff2f2/specs/Coverage.md) remains the baseline. [Classical review](ClassicalReview.md) adds 25 paths and three separate bounded checks. Reopen C1–C3 and M1–M2 for these observations. No changes to the inventory, starting anchors, original five model pairs or locked qualification cases.
+
+[Revision 2](https://github.com/aither-computer/priory/blob/f2d9065a194087248f181b7d6730d33ac457e0852cd140bf53e270831b6f6c37/specs/Coverage.md) predates [H1](ClassicalContract.md#portable-scoring-contract-h1). Reopen C3 and M2 for disjoint scoring, refusal and final rounding. The additional model and [vectors](ScoreMerge.tsv) (SHA-256 `0d4d2708f970438bbc8b189bc7fe2072a02cb976bd2dfac5b1b89640869a2b0e`) are original proposals, not upstream parity evidence. Preserve all earlier model pairs and source counts.
 
 [Admission rules](../PLAN.md#3-from-research-to-a-contract) · [Intake caveats](README.md#how-to-read-the-inventory) · [Source observations](traces.tsv) · [Model obligations](#model-obligations) · [Sign-off](#independent-review-and-change-control)
 
@@ -126,7 +128,7 @@ Reconciliation: split literal tabs retaining empty fields; check unique basename
 
 ## Model obligations
 
-These are **ledger-local IDs**, not new packets. The following pairs use SHA-256 over the raw `.tla` bytes immediately followed by the `.cfg` bytes, no separator. Count starting paths by `model_anchor`, not by research family. Metrics spans two checkouts. The three additions reuse existing claims without creating intake anchors. The rows in [traces.tsv](traces.tsv) give the precise call sites, tests and exceptions behind each ID. They are **static observations**, not release observations, runtime traces or test results.
+These are **ledger-local IDs**, not new packets. The following pairs use SHA-256 over the raw `.tla` bytes immediately followed by the `.cfg` bytes, no separator. Count starting paths by `model_anchor`, not by research family. Metrics spans two checkouts. The four additions reuse existing claims without creating intake anchors. The rows in [traces.tsv](traces.tsv) give the precise call sites, tests and exceptions behind each ID. They are **static observations**, not release observations, runtime traces or test results.
 
 | Model | Claims | Anchors | Pair SHA-256 |
 | --- | --- | ---: | --- |
@@ -138,6 +140,7 @@ These are **ledger-local IDs**, not new packets. The following pairs use SHA-256
 | [FoldPlan](FoldPlan.tla) · [config](FoldPlan.cfg) | C1 | 0 | `d6369c8a0dd787d12218e79b64f7b4972947406435faac09794eb68641c767cc` |
 | [RefitScore](RefitScore.tla) · [config](RefitScore.cfg) | C2–C3 | 0 | `35ef4613915b91bc8048925404272f24c28cb64fe9d54487685803db5a5762ea` |
 | [MergeCheck](MergeCheck.tla) · [config](MergeCheck.cfg) | M1–M2 | 0 | `1c383ba86ddbe572b5bdb912e2bdbdd002729263f8c1018667628ac14fb815ea` |
+| [ScoreMerge](ScoreMerge.tla) · [config](ScoreMerge.cfg) | C3, M2 | 0 | `b3f0dc67e971436efc182808f7c6ae973c9069e03f95e925545b7deecaa6ffde` |
 
 For each ID require a Lean relation from initial state through each named action, including error transitions and preserved observations. Prove the stated law beyond the finite bounds under explicit preconditions. Relate actual Rust MIR to that relation via Anneal, accounting for internal stutters, checked representations and progress separately. For deterministic outputs compare all defined observables including failure timing; preserve permitted interleavings and require both directions for any trace-equality claim. For stochastic paths distinguish supplied tape from equality in law. **No Rust symbols, proof receipts, accepted backend assumptions or performance figures yet.** Module names below identify proposed responsibilities, not APIs.
 
