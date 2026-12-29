@@ -221,15 +221,95 @@ def vnode_id(run: str, fd: int) -> str:
     return hashlib.sha256(b'Q1-vnode-v1\x00' + bytes.fromhex(run) + key).hexdigest()
 
 
+def _watch_kqueue(stack, inputs, tree):
+    queue = stack.enter_context(closing(select.kqueue()))
+    identity = (select.KQ_NOTE_DELETE | select.KQ_NOTE_RENAME |
+                select.KQ_NOTE_LINK | select.KQ_NOTE_REVOKE)
+    frozen = identity | select.KQ_NOTE_WRITE | select.KQ_NOTE_EXTEND | select.KQ_NOTE_ATTRIB
+
+    def watch(fd, notes):
+        return select.kevent(fd, filter=select.KQ_FILTER_VNODE,
+                             flags=select.KQ_EV_ADD, fflags=notes)
+
+    def poll(changes=None):
+        pending = queue.control(changes, 1, 0)
+        if pending:
+            event = pending[0]
+            if event.flags & select.KQ_EV_ERROR:
+                raise OSError(event.data, 'vnode registration')
+            role = 'inputs' if event.ident == inputs else 'tree'
+            raise ValueError(f'{role}: vnode invalidated (flags={event.fflags:#x})')
+
+    poll([watch(inputs, frozen), watch(tree, identity)])
+    return poll, lambda: poll([watch(tree, frozen)])
+
+
+def _watch_inotify(stack, inputs, tree):
+    import ctypes
+    import struct
+
+    # linux/inotify.h. Link-count changes on a pinned inode arrive as
+    # IN_ATTRIB; IN_DELETE_SELF alone can wait for the last close.
+    identity = 0x0004 | 0x0400 | 0x0800  # IN_ATTRIB | IN_DELETE_SELF | IN_MOVE_SELF
+    writes = 0x0002 | 0x0008  # IN_MODIFY | IN_CLOSE_WRITE
+    mask_add = 0x20000000  # IN_MASK_ADD
+    header = struct.Struct('=iIII')
+    libc = ctypes.CDLL(None, use_errno=True)
+    init = libc.inotify_init1
+    init.argtypes = [ctypes.c_int]
+    add = libc.inotify_add_watch
+    add.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_uint32]
+
+    def checked(result):
+        if result < 0:
+            code = ctypes.get_errno()
+            raise OSError(code, os.strerror(code))
+        return result
+
+    queue = checked(init(os.O_NONBLOCK | os.O_CLOEXEC))
+    stack.callback(os.close, queue)
+
+    def watch(fd, mask):
+        # Follow the procfs link to the pinned file, never reopen a supplied path.
+        return checked(add(queue, f'/proc/self/fd/{fd}'.encode('ascii'), mask))
+
+    source = watch(inputs, identity | writes)
+    output = watch(tree, identity)
+
+    def poll():
+        # Only file watches: no variable-length child name. Even an overflow
+        # (wd = -1), unmount or lost watch invalidates the entire handoff.
+        try:
+            data = os.read(queue, header.size)
+        except BlockingIOError:
+            return
+        wd, mask, _, _ = header.unpack(data)
+        if wd not in (source, output):
+            raise ValueError(f'inotify: observer loss (mask={mask:#x})')
+        role = 'inputs' if wd == source else 'tree'
+        raise ValueError(f'{role}: vnode invalidated (mask={mask:#x})')
+
+    def freeze():
+        if watch(tree, mask_add | writes) != output:
+            raise ValueError('inotify: output watch changed')
+        poll()
+
+    return poll, freeze
+
+
 def monitor_vnodes(expected: Binding, writer_group: str, events: Iterable[HandoffPoint],
                    *, inputs_fd: int, tree_fd: int) -> str:
-    """Veto a B4 handoff on macOS notifications for two synthetic files."""
-    if sys.platform != 'darwin':
-        raise NotImplementedError('macOS vnode observer required')
+    """Veto a B4 handoff on native notifications for two synthetic files."""
+    if sys.platform == 'darwin':
+        observe = _watch_kqueue
+    elif sys.platform == 'linux':
+        observe = _watch_inotify
+    else:
+        raise NotImplementedError('macOS or Linux file observer required')
     _reservation(expected, writer_group)
     with ExitStack() as stack:
-        # Closing a watched descriptor removes its registration. Own both
-        # duplicates until after the last poll, including on observer failure.
+        # Pin both files independently of the caller through the final poll.
+        # ExitStack tears down the observer first, including on failure.
         inputs = os.dup(inputs_fd)
         stack.callback(os.close, inputs)
         tree = os.dup(tree_fd)
@@ -238,33 +318,15 @@ def monitor_vnodes(expected: Binding, writer_group: str, events: Iterable[Handof
                        vnode_id(expected.run, tree)) != expected.snapshots:
             raise ValueError('vnode reservation')
 
-        queue = stack.enter_context(closing(select.kqueue()))
-        identity = (select.KQ_NOTE_DELETE | select.KQ_NOTE_RENAME |
-                    select.KQ_NOTE_LINK | select.KQ_NOTE_REVOKE)
-        frozen = identity | select.KQ_NOTE_WRITE | select.KQ_NOTE_EXTEND | select.KQ_NOTE_ATTRIB
-
-        def watch(fd, notes):
-            return select.kevent(fd, filter=select.KQ_FILTER_VNODE,
-                                 flags=select.KQ_EV_ADD, fflags=notes)
-
-        def check(changes=None):
-            # Aggregation is sufficient for a veto, never for counting events.
-            pending = queue.control(changes, 1, 0)
-            if pending:
-                event = pending[0]
-                if event.flags & select.KQ_EV_ERROR:
-                    raise OSError(event.data, 'vnode registration')
-                role = 'inputs' if event.ident == inputs else 'tree'
-                raise ValueError(f'{role}: vnode invalidated (flags={event.fflags:#x})')
+        check, freeze = observe(stack, inputs, tree)
 
         def observed():
-            check([watch(inputs, frozen), watch(tree, identity)])
             for point in events:
                 # Drain identity changes before modifying the registration.
                 # Cover B4's receipt validation itself, not just later events.
                 check()
                 if type(point) is HandoffPoint and point.stage == 'build-exit':
-                    check([watch(tree, frozen)])
+                    freeze()
                 yield point
                 check()
             check()  # The source can change a file while reporting EOF.
