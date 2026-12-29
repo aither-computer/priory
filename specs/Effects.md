@@ -16,7 +16,7 @@ First pass over nine checkouts. Paths below are relative to `research/`. Keep Py
 
 ## What the bounded contract checks
 
-[Effects.tla](Effects.tla) and [Effects.cfg](Effects.cfg) specialize PLAN Q3 to `mu ~ Normal(0,1)`, conditionally independent `y = [1,3]` with unit noise, and a guide `Normal(m, exp(s))`. Enumerate `m` in `{0,1,2}` and `s = k ln(2)` for `k` in `{0,1}`. For each base value `e` in order `-1,+1`, draw `z = m + exp(s)e` once and replay it against the full plate, row 1 alone, then row 2 alone. These are controlled comparisons, not three independent draws. A separate trace is created for each model execution.
+[Effects.qnt](Effects.qnt) specializes PLAN Q3 to `mu ~ Normal(0,1)`, conditionally independent `y = [1,3]` with unit noise, and a guide `Normal(m, exp(s))`. Enumerate `m` in `{0,1,2}` and `s = k ln(2)` for `k` in `{0,1}`. For each base value `e` in order `-1,+1`, draw `z = m + exp(s)e` once and replay it against the full plate, row 1 alone, then row 2 alone. These are controlled comparisons, not three independent draws. A separate trace is created for each model execution.
 
 | Python evidence | Action and falsifiable property | Prospective `priory` module and mandatory Anneal/Lean obligation |
 | --- | --- | --- |
@@ -32,6 +32,22 @@ z^2 + (2 / batch_size) * sum((y_i - z)^2) - e^2 - 2 k ln(2)
 ```
 
 `EachLoss` expands the two rows independently, so swapping the singleton results cannot hide behind a correct average. `ExactPair` sums the two doubled full-data derivatives and compares with four times the analytic derivatives `3m - 4` and `3 exp(2s) - 1`. At the origin these are `-4, 2`; omitting guide entropy loses the `-1`. Scaling the global prior breaks `PlateAverage` for nonzero `z`. `Stop` permits stuttering only after completion or a classified rejection. The two base values integrate this quadratic exactly, not arbitrary guides.
+
+## Checking the contract
+
+Run `check_quint Effects` with the [replay helper](README.md#replaying-the-specifications). The 24 initial choices cover all six parameter pairs and four scenarios. `exhaustiveTest` checks 234 distinct states in 27 layers, including the initial layer. Under weak fairness of the whole `Next` step, `Returns` requires completion or classified rejection. The longest successful path has two guide registrations and six replays of four steps each, so the progress check follows 26 nonstuttering steps without pruning revisits.
+
+Use `check_quint Effects edit` separately for each negative control. Change only the indicated expression, leaving the checks intact.
+
+| Where | Replace | With | First detector |
+| --- | --- | --- | --- |
+| `TraceGuide` | `phase: "DuplicateGuide"` | `phase: "Replay"` | `FailClosed` on reaching `Score` after a duplicate |
+| `Replay` | `Map("mu" -> s.guide.get("mu"))` | `Map("mu" -> (s.guide.get("mu") + 1))` | `TraceOrder` on the first replay |
+| `Particle` | `val prior = Square(z)` | `val prior = w * Square(z)` | `EachLoss` after the first singleton with nonzero `z` |
+| `Particle` | `dm: slope` | `dm: w * slope` | `PlateAverage` after both singletons |
+| `Particle` | `ds: slope * Sigma(s) * noise - 2` | `ds: slope * Sigma(s) * noise` | `ExactPair` at completion |
+
+For example, at `m=0`, `k=1`, the first sign gives `z=-2`. Doubling the global prior changes the first singleton's `poly` from 21 to 25. `EachLoss` catches this before the second singleton is scored.
 
 ## Feature and proof boundary
 

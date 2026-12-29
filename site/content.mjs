@@ -198,7 +198,7 @@ Second reading   Y₂ = μ + ε₂</code></pre>
       <p>Our <a href="/examples/train-test-leakage/">first worked case</a> keeps the training rows fixed and changes a single held-out value. We inspect the fitted mean and variance. If either changes, we have learned something we should not know.</p>
       <p>Other models can hide mistakes just as easily. A Bayesian prediction can have the right mean but the wrong uncertainty. A variational objective can give the prior too much weight. A resumed training run can keep improving while taking the wrong steps.</p>
       <h2>Writing down the promise</h2>
-      <p>We are describing these behaviors in TLA+, a language for specifying systems as states and transitions. For each case we deliberately change one rule and check that the model checker detects the difference. A specification that accepts the broken behavior needs more work.</p>
+      <p>We first described these behaviors in TLA+. The downloadable models now use Quint to express states and transitions. For each case we deliberately change one rule and check that the model checker detects the difference. A specification that accepts the broken behavior needs more work.</p>
       <p>The initial five models passed their bounded checks and each rejected its targeted change. That tells us something about the specifications. It says nothing yet about a Rust implementation.</p>
       <h2>What comes next</h2>
       <p>We are mapping the reference behavior to precise contracts before writing the library. We intend to verify Rust against those contracts using Anneal and Lean, and to make the assumptions around external kernels visible. In the meantime, you can <a href="/examples/">work through the cases</a> and inspect each model yourself.</p>`,

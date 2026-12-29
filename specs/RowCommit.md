@@ -1,6 +1,6 @@
 # Which result can the caller see?
 
-[Design D](https://github.com/aither-computer/priory/issues/29) · [classical contract](ClassicalContract.md) · [model](RowCommit.tla) · [configuration](RowCommit.cfg)
+[Design D](https://github.com/aither-computer/priory/issues/29) · [classical contract](ClassicalContract.md) · [Quint model](RowCommit.qnt)
 
 **Proposal for a single evaluation that promises predictions and a score.** A researcher already has a good result. The next run computes every prediction but cannot finish the score. The researcher should still have the old result, not a mixture of two experiments. This is a value-level contract for one call, not crash recovery or a concurrency guarantee about memory.
 
@@ -38,7 +38,7 @@ The four inverse slots `(fold, request position)` in table order are `(2,2) (1,2
 
 ## What is checked
 
-`Init` selects exactly 16 named records, **not** their Cartesian product. Four distinct feature IDs, four labels, two folds. Unless overridden, use shuffled labels, width one, revision 7 and the table and plan above. The specification keeps inputs fixed. The oracle is a literal table of hand-derived outcomes, not a second invocation of the validator.
+`initial` contains exactly 16 named records, **not** their Cartesian product. Four distinct feature IDs, four labels, two folds. Unless overridden, use shuffled labels, width one, revision 7 and the table and plan above. The specification keeps inputs fixed. Quint list offsets start at zero; fold IDs remain 1 and 2. The oracle is a literal table of hand-derived outcomes, not a second invocation of the validator.
 
 | Record | Change | Required outcome |
 | --- | --- | --- |
@@ -58,21 +58,23 @@ The four inverse slots `(fold, request position)` in table order are `(2,2) (1,2
 
 ### Replay and try to falsify it
 
-Use [the pinned checker procedure](README.md#replaying-the-specifications) with `check_tlc RowCommit` for the unchanged pair. For each mutation use a fresh directory with one modified `.tla` and unchanged `.cfg`. Use the same bounded Java command directly, **not** the helper's Pipeline-specific expected-failure branch. Require TLC exit 12 and the exact violated invariant, not a timeout, parse error or another violation.
+Use [the pinned checker procedure](README.md#replaying-the-specifications) with `check_quint RowCommit`. The graph must close at **87 distinct states, depth 7**. Use `check_quint RowCommit edit` for each single change in a fresh copy. Require the named assertion failure, not a timeout, parse error or count mismatch.
 
-| Single change in the disposable model | Distinguishing observation | Invariant |
+| Single change in the disposable model | Distinguishing observation | Detector |
 | --- | --- | --- |
-| In `Align`, use `Labels[i]` | `shuffled` reaches `check` with wrong y | `Aligned` |
-| In `Check`, make the revision mismatch guard false | `stale` enters `run` | `Preflight` |
-| Replace `Unique(Train[f])` with `TRUE` | `repeat` enters `run` | `Preflight` |
-| Make the nonempty rejection guard false | `empty` instead reports `size` | `Preflight` |
-| Swap the size and rank branches | `small` instead reports `rank` | `Preflight` |
-| In `Finish`, change `published.pred[1]` to 3, keeping other fields | One completion already changes the result | `Atomic` |
-| In `Collect`, select fold 2 when both fail and it finished first | `both`, order `2,1` reports `fold2` | `Verdict` |
-| Set `Scatter(i)` to `(batches[1] \o batches[2])[i]` | `ordered` publishes concatenated requests | `Result` |
-| In `Score`, assign `Candidate` unconditionally | `scoreFault` publishes even on refusal | `Atomic` |
+| In `Align`, replace `Index(LabelIds(s), id)` with `Index(Ids, id)` | `shuffled` reaches `check` with positional labels | `Aligned` |
+| In `Align`, replace `Width(s) != 1` with `false` | `width` reports `duplicateLabel` instead of `shape` | `Preflight` |
+| In `Check`, replace `PlanRevision(s) != TableRevision` with `false` | `stale` enters `run` | `Preflight` |
+| In `Partition`, replace `Unique(Train(s, f))` with `true` | `repeat` enters `run` | `Preflight` |
+| In `FoldError`, replace `Train(s, f) == [] or Test(s, f) == []` with `false` | `empty` reports `size` | `Preflight` |
+| In `Check`, replace `not(Complete(s))` with `false` | `coverage` enters `run` without global ownership | `Preflight` |
+| In `Check`, swap the entire `else if (not(Sized(s))) "size"` and `else if (not(Ranked(s))) "rank"` lines | `small` reports `rank` | `Preflight` |
+| In `Finish`, add `published: { ...s.published, pred: s.published.pred.replaceAt(0, 3) },` after `batches: batches,` | One completion already changes the result | `Atomic` |
+| In `Collect`, replace `Faults(s).contains(1)` with `Faults(s).contains(1) and not(s.sample == "both" and s.completion.head() == 2)` | `both`, order `2,1` reports `fold2` | `Verdict` |
+| In `Scatter`, replace `s.batches.get(f).nth(Index(Test(s, f), id))` with `s.batches.get(1).concat(s.batches.get(2)).nth(Index(Ids, id))` | `ordered` publishes concatenated requests | `Result` |
+| In `Score`, replace `if (s.sample == "scoreFault") s.published else Candidate(s)` with `Candidate(s)` | `scoreFault` publishes even on refusal | `Atomic` |
 
-Under weak fairness of `Next`, each enabled nonterminal step advances the phase or increases the number of completed folds, bounded by two. `Returns` checks eventual success **or rejection**. This is not a scheduler, cancellation or timeout proof.
+Under weak fairness of `Next`, `Returns` requires eventual success **or rejection**. At most six nonstuttering steps are possible: align, check, finish twice, collect, score. This is not a scheduler, cancellation or timeout proof.
 
 ## From the model to a library
 

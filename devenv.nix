@@ -6,6 +6,11 @@
 }:
 
 let
+  # Match Factory without moving the repository's Rust and CI package set.
+  quintPkgs = import (builtins.fetchTarball {
+    url = "https://codeload.github.com/NixOS/nixpkgs/tar.gz/c4761e97a7a1219b83355ea42658cecc5f6d9b40";
+    sha256 = "sha256-5MIUMnEVzI7fB5zVYtp7fVQCyDzDlwexov826oEZs/E=";
+  }) { inherit (pkgs.stdenv.hostPlatform) system; };
   targets = builtins.fromJSON (builtins.readFile ./ci/targets.json);
   hasCrate = builtins.pathExists ./Cargo.toml;
 in
@@ -13,16 +18,9 @@ in
   packages = [
     pkgs.git
     pkgs.coreutils
-    pkgs.jre_headless
+    quintPkgs.quint
     pkgs.nodejs_22
   ];
-
-  # The v1.8.0 release asset was replaced in place. Pin the TLA+ project's
-  # checked-in JAR instead. Keep specs/README.md and site/build.mjs in sync.
-  env.TLA_JAR = "${pkgs.fetchurl {
-    url = "https://raw.githubusercontent.com/tlaplus/vscode-tlaplus/96ad1f0b73619c56909928f4e1c2d7437060b8b3/tools/tla2tools.jar";
-    hash = "sha256-yVPGY5SAQfaxmJNZUiM6rMCb74F4TJKayybq4Hvtxyw=";
-  }}";
 
   languages.rust = {
     enable = true;
@@ -83,8 +81,7 @@ in
 
   tasks = {
     "priory:check".exec = ''
-      java -version
-      test -r "$TLA_JAR"
+      test "$(quint --version)" = 0.35.0
       node --version
       cargo fmt --manifest-path ci/Cargo.toml --check
       ${lib.optionalString hasCrate "cargo check"}

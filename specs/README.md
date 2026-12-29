@@ -55,7 +55,7 @@ Age is evidence, not the rule. For example, the checkout of `brmp` dates to 2020
 For each source group, put the following in the packet’s reference record. Use [Graphify](../README.md#graphify) for navigation when the repository is indexed. Verify edges against the pinned source, including dynamic dispatch, decorators, native calls and error paths. A graph of a newer default branch is a lead, not a citation for an older release.
 
 1. Record repository, revision, file, line range, symbol, relevant callers and tests. Resolve shared helpers against **all** affected capability IDs. Preserve the reason and owner for exclusions. Do not upload ignored checkouts or private material to fill index gaps.
-2. For every ported behavior, map observations and failure boundaries to named TLA+ actions and properties, bounded TLC cases and negative controls, then to Rust symbols, target and feature combinations, conformance tests and reviewed Anneal/Lean receipts. Check the mapping in both directions. Store evidence at the exact revisions, not just graph links.
+2. For every ported behavior, map observations and failure boundaries to named Quint actions and properties, bounded Quint cases and negative controls, then to Rust symbols, target and feature combinations, conformance tests and reviewed Anneal/Lean receipts. Check the mapping in both directions. Store evidence at the exact revisions, not just graph links.
 3. Before retiring a local Python reference, show that all its consumers are accounted for and that the accepted Rust cases, proof checks and matched benchmarks replay without the checkout or a Python runtime. Retain pins, hashes, licensing decisions, independently derived expectations and reproducible restoration instructions. Unresolved differences or lost reproducibility block removal.
 4. Present the exact paths, remaining dependents and replay evidence to the maintainer. Retirement is a separate approval, never a side effect of indexing, merging, a passing check or a “Drop” recommendation. Keep historical inventory rows after removal.
 
@@ -92,22 +92,22 @@ The maintainer [accepted F2](https://github.com/aither-computer/priory/issues/7#
 
 ## First checkable contracts
 
-For the manual factory rehearsal, start with the [charter and packet format](Charter.md) and [CL-PIPELINE-001](CL-PIPELINE-001/README.md). The packet grades candidate observations independently of TLC. The inventory below describes bounded checks, not accepted compatibility claims.
+For the manual factory rehearsal, start with the [charter and packet format](Charter.md) and [CL-PIPELINE-001](CL-PIPELINE-001/README.md). The packet grades candidate observations independently of Quint. The inventory below describes bounded checks, not accepted compatibility claims.
 
 | Contract | Finite question | Negative control and expected detector |
 | --- | --- | --- |
-| [Pipeline](Pipeline.tla) · [config](Pipeline.cfg) | Do two interleaved fits isolate training statistics and scatter results back to the original rows even if test order reverses or a held-out feature changes? | Learn the scaler from all rows. `FitIsolation` must fail even if prediction error stays zero. |
-| [Posterior](Posterior.tla) · [config](Posterior.cfg) | Do two chains preserve raw iteration, warmup and retained draw identities, and does each pair of observations share one latent but consume separate residuals? | Broadcast the first residual to both rows. `JointPrediction` must fail on unequal supplied signs. |
-| [Effects](Effects.tla) · [config](Effects.cfg) | Does the conditioned model reuse its guide draw, reject invalid sites and apply the minibatch multiplier only to the likelihood? | Multiply the global prior by the plate weight. `EachLoss` or `PlateAverage` must fail. |
-| [Training](Training.tla) · [config](Training.cfg) | Are two optimizer steps, validation events and state identical across a full restart, with weights-only resume rejected? | Drop restored momentum. `Progress` must fail before the apparently successful second update. |
-| [Metrics](Metrics.tla) · [config](Metrics.cfg) | Do uneven shards yield the batch answer in either order, with a clean reset for the next epoch? | Retain counters on reset. `ExactCounts` must fail. |
-| [FoldPlan](FoldPlan.tla) · [config](FoldPlan.cfg) | Does preflight reject duplicate training positions before dispatch? | Check only the training set, not multiplicity. `NoEarlyFit` must fail. |
-| [RowCommit](RowCommit.tla) · [config](RowCommit.cfg) · [contract](RowCommit.md) | Can both folds finish privately, yet leave a previous result intact when scoring fails? | Publish on a score failure. `Atomic` must fail. |
-| [RefitScore](RefitScore.tla) · [config](RefitScore.cfg) | Does refitting replace old moments and score by ID in either request order? | Pair by position. `AlignedLoss` must fail. |
-| [MergeCheck](MergeCheck.tla) · [config](MergeCheck.cfg) | Can a late validation failure corrupt an earlier result? | Apply a count on rejection. `AtomicMerge` must fail. |
-| [ScoreMerge](ScoreMerge.tla) · [config](ScoreMerge.cfg) · [vectors](ClassicalContract.md#portable-scoring-contract-h1) | Do row joins, partial overlaps and unequal folds preserve the declared score? | Accept the new IDs in a partially overlapping offer. `AtomicOffers` must fail. |
+| [Pipeline](Pipeline.qnt) | Do two interleaved fits isolate training statistics and scatter results back to the original rows even if test order reverses or a held-out feature changes? | Learn the scaler from all rows. `FitIsolation` must fail even if prediction error stays zero. |
+| [Posterior](Posterior.qnt) | Do two chains preserve raw iteration, warmup and retained draw identities, and does each pair of observations share one latent but consume separate residuals? | Broadcast the first residual to both rows. `JointPrediction` must fail on unequal supplied signs. |
+| [Effects](Effects.qnt) | Does the conditioned model reuse its guide draw, reject invalid sites and apply the minibatch multiplier only to the likelihood? | Multiply the global prior by the plate weight. `EachLoss` or `PlateAverage` must fail. |
+| [Training](Training.qnt) | Are two optimizer steps, validation events and state identical across a full restart, with weights-only resume rejected? | Drop restored momentum. `Progress` must fail before the apparently successful second update. |
+| [Metrics](Metrics.qnt) | Do uneven shards yield the batch answer in either order, with a clean reset for the next epoch? | Retain counters on reset. `ExactCounts` must fail. |
+| [FoldPlan](FoldPlan.qnt) | Does preflight reject duplicate training positions before dispatch? | Check only the training set, not multiplicity. `NoEarlyFit` must fail. |
+| [RowCommit](RowCommit.qnt) · [contract](RowCommit.md) | Can both folds finish privately, yet leave a previous result intact when scoring fails? | Publish on a score failure. `Atomic` must fail. |
+| [RefitScore](RefitScore.qnt) | Does refitting replace old moments and score by ID in either request order? | Pair by position. `AlignedLoss` must fail. |
+| [MergeCheck](MergeCheck.qnt) | Can a late validation failure corrupt an earlier result? | Apply a count on rejection. `AtomicMerge` must fail. |
+| [ScoreMerge](ScoreMerge.qnt) · [vectors](ClassicalContract.md#portable-scoring-contract-h1) | Do row joins, partial overlaps and unequal folds preserve the declared score? | Accept the new IDs in a partially overlapping offer. `AtomicOffers` must fail. |
 
-These are reference **models**, not a generic Python-to-TLA+ converter. `Posterior` checks safety only; the other configurations also check eventual completion or rejection under weak fairness of the next action. A finite integer or rational witness is not a floating-point law. Do not silently replace a distribution with the set of values it can take.
+These are reference **models**, not a generic Python-to-Quint converter. `Posterior` checks safety only; the other modules also check eventual completion or rejection under weak fairness of the next action. A finite integer or rational witness is not a floating-point law. Do not silently replace a distribution with the set of values it can take.
 
 ### Cross-family contract: merged accuracy
 
@@ -119,7 +119,7 @@ The `metrics` module belongs in the base crate. It must not require Torch, Burn,
 
 ### Property designs
 
-These are [property-based testing](Charter.md#property-based-testing) requirements for future executable packets, not additional TLC states or results from the locked paper exercise. Enumerate small domains instead of relying on random coverage. A wider domain needs its own reviewed contract.
+These are [property-based testing](Charter.md#property-based-testing) requirements for future executable packets, not additional model states or results from the locked paper exercise. Enumerate small domains instead of relying on random coverage. A wider domain needs its own reviewed contract.
 
 | Property | Construct and compare | Failure to retain when shrinking |
 | --- | --- | --- |
@@ -149,73 +149,47 @@ For deployment, specify checked fixed-width fields and byte order, shape and buf
 
 ### Replaying the specifications
 
-Run `devenv --profile site shell` at the repository root to provision Java, GNU coreutils and `$TLA_JAR` without the Rust toolchain. Alternatively, install JDK 21 and GNU coreutils, then set `TLA_JAR` to the absolute path of the [commit-pinned checker](https://raw.githubusercontent.com/tlaplus/vscode-tlaplus/96ad1f0b73619c56909928f4e1c2d7437060b8b3/tools/tla2tools.jar). No editor extension is required. Verify SHA-256 **before** execution; stop on any difference. In a shell at the repository root, define this helper. Each call copies a model and configuration into fresh scratch. Use the model name without a suffix. Stop on an unexpected result.
+Use [Quint](https://quint-lang.org/) 0.35.0 with its Rust evaluator 0.8.0. Run `devenv --profile site shell` at the root. The checker package is pinned separately in `devenv.nix` to [Factory’s version](https://github.com/aither-computer/factory/blob/2b7e76d73047373b1d55c0433aa6c9b76c2b1bdf/models.md). No JVM checker, solver or sampled simulation is used. In Bash:
 
-```sh
-check_tlc() (
+```bash
+check_quint() (
+  set -eu
   model=$1
-  expected=${2:-0}
-  source_dir=${3:-specs}
-  printf '%s  %s\n' c953c663948041f6b198935952233aacc09bef81784c929acb26eae07bedc72c "$TLA_JAR" | sha256sum -c - || exit 1
-  work=$(mktemp -d) || exit 1
+  work=$(mktemp -d)
   trap 'rm -rf -- "$work"' EXIT
-  cp "$source_dir/$model.tla" "$source_dir/$model.cfg" "$work/" || exit 1
-  if [ "$expected" = 12 ]; then
-    [ "$model" = Pipeline ] || exit 1
-    sed 's/Scale(Train(f))/Scale(Input)/' "$source_dir/Pipeline.tla" > "$work/Pipeline.tla" || exit 1
-  fi
-  if (cd "$work" && timeout -k 1s 60s java -Djava.io.tmpdir="$PWD" -Xmx512m -cp "$TLA_JAR" tlc2.TLC -workers 1 -seed 42 -fp 0 -config "$model.cfg" "$model.tla") > "$work/log" 2>&1; then
-    status=0
+  cp specs/Finite.qnt "$work/"
+  cd "$work"
+  if [ "$model" = Finite ]; then
+    timeout -k 1s 120s quint test Finite.qnt --backend=rust --max-samples=1
   else
-    status=$?
+    cp "$OLDPWD/specs/$model.qnt" .
+    if [ "${2:-}" = edit ]; then "${EDITOR:-vi}" "$model.qnt"; fi
+    timeout -k 1s 120s quint test "$model.qnt" --backend=rust --max-samples=1 \
+      --verbosity=3 --match='^exhaustiveTest$'
   fi
-  cat "$work/log" || exit 1
-  [ "$status" = "$expected" ] || exit 1
-  case "$expected" in
-    0) grep -Fq 'No error has been found' "$work/log" ;;
-    12) grep -Fq 'Invariant FitIsolation is violated' "$work/log" ;;
-    13) grep -Fq 'Temporal properties were violated' "$work/log" &&
-        grep -Fq 'Back to state 1:' "$work/log" &&
-        [ "$(awk '/^x = / {printf "%s", $3}' "$work/log")" = 01 ] &&
-        ! grep -Fq 'Stuttering' "$work/log" ;;
-    *) exit 1 ;;
-  esac
 )
-check_tlc Pipeline && check_tlc Pipeline 12
+quint --version
+check_quint Finite && check_quint Pipeline
 ```
 
-The second invocation replaces `Scale(Train(f))` with `Scale(Input)` only in the temporary copy. It requires `FitIsolation` to fail on a learned scaler. The helper checks the actual TLC exit and diagnostic before returning success for an expected negative control. Never weaken the invariant to accept a failed run.
+Require `progressTest` and `closureTest` to pass in [Finite.qnt](Finite.qnt). For a model require a **passing unqualified `exhaustiveTest`**, not a zero exit alone. Use `check_quint Name` for each row. For a fault, run `check_quint Name edit` on a fresh copy after the clean run. For example, in Pipeline change `Scale(s, Train(s, f))` to `Scale(s, Input)` only in `FitScaler`. Require an assertion failure at `FitIsolation` with a contaminated state. A parser error, resource limit, wrong total or unrelated failure is not a successful control. Retain the model, revision, versions, edit, witness and result separately from grading.
 
-#### Checker transition and discriminating controls
+One sample runs a deterministic traversal. Starting with **all** initial states, check safety and a nonempty successor set for every reachable state, and any edge predicate before dropping visited targets. Require a closed frontier, the distinct count and the breadth-first depth (first layer = 1). A bound alone is not enough. For all but Posterior, check eventual termination under weak fairness of the whole next step: keep paths that have never reached the goal, discard self-loops where moves exist, retain stalls and do **not** prune cycles. A nonempty frontier after the specified fuel fails the check; it may require examining the bound. No individual-action fairness or wall-clock guarantee follows.
 
-[Incident #21](https://github.com/aither-computer/priory/issues/21): the old `v1.8.0` URL stopped serving SHA-256 `b6cd3c359d6b9f5ee8af6699fb8e0e87606cbbff644954fbe79fd8f4b68da6f7`. Do not fetch by that tag or relabel historical results. The replacement is an earlier build tracked in the TLA+ project's [verified repository commit](https://github.com/tlaplus/vscode-tlaplus/commit/96ad1f0b73619c56909928f4e1c2d7437060b8b3). Its manifest identifies [checker source](https://github.com/tlaplus/tlaplus/commit/30a4862fef489d2cd4a29096541cc35727d60897); that is not independent build attestation.
+| Model | Distinct states | Depth |
+| --- | ---: | ---: |
+| Effects | 234 | 27 |
+| FoldPlan | 260 | 3 |
+| MergeCheck | 12 | 3 |
+| Metrics | 160 | 8 |
+| Pipeline | 156 | 9 |
+| Posterior | 11,264 | 13 |
+| RefitScore | 360 | 5 |
+| RowCommit | 87 | 7 |
+| ScoreMerge | 13,164 | 5 |
+| Training | 15 | 9 |
 
-On the eight unchanged configurations both checkers completed with no error and the following counts (generated / distinct / depth). This comparison is bounded evidence only, not a proof of checker equivalence or Rust correctness.
-
-| Model | Counts |
-| --- | --- |
-| Effects | 258 / 234 / 27 |
-| FoldPlan | 388 / 260 / 3 |
-| MergeCheck | 17 / 12 / 3 |
-| Metrics | 208 / 160 / 8 |
-| Pipeline | 244 / 156 / 9 |
-| Posterior | 19,684 / 11,264 / 13 |
-| RefitScore | 440 / 360 / 5 |
-| Training | 18 / 15 / 9 |
-
-The leakage mutation above must exit 12 for `FitIsolation`. Also exercise liveness in scratch only: in a new directory `cycle=$(mktemp -d)`, save the following as `Cycle.tla` and write `SPECIFICATION Spec` and `PROPERTY ReachOne` on separate lines in `Cycle.cfg`. Run `check_tlc Cycle 0 "$cycle"`. Require success (3 / 2 / 2). Change **only** the configured property to `ReachTwo` and run `check_tlc Cycle 13 "$cycle"` with the pinned replacement. Remove the temporary fixture directory afterwards. Weak fairness rules out stuttering forever at a single state. Require exit 13, a temporal violation and the loop `0 → 1 → 0` (back to state 1), not just a nonzero status. The old checker names `ReachTwo` in the diagnostic; the replacement reports a generic temporal violation. Keep one property per control so the configuration identifies it.
-
-```tla
----- MODULE Cycle ----
-VARIABLE x
-Init == x = 0
-Next == \/ /\ x = 0 /\ x' = 1
-        \/ /\ x = 1 /\ x' = 0
-Spec == Init /\ [][Next]_x /\ WF_x(Next)
-ReachOne == <>(x = 1)
-ReachTwo == <>(x = 2)
-====
-```
+These are comparison targets from the [pre-Quint revision](https://github.com/aither-computer/priory/tree/4e40824ae427b288677ccaa35ffc6b55f12e7060104c202af32404c9434be332), [RowCommit](https://github.com/aither-computer/priory/pull/30) and [ScoreMerge replay](https://github.com/aither-computer/priory/pull/38#issuecomment-8194966030). Historical TLC counts, [checker incident](https://github.com/aither-computer/priory/issues/21), configurations and verdicts belong to their original revisions. Use those revisions with their own instructions, never mixed inputs. Matching counts do not establish transition equivalence. [Reopen](Coverage.md#independent-review-and-change-control) all model-dependent traces and independent checks, including the [evaluator manifest](../tools/fac-05/README.md); no proof or acceptance transfers automatically.
 
 ## Next semantic review, before product implementation
 

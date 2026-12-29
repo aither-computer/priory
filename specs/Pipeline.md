@@ -22,9 +22,9 @@ No separate Aither package investigation recommended in this family. The benchma
 
 ## From Python to a checkable behavior
 
-`Pipeline.tla` and `Pipeline.cfg` cover the following slice. The source root for every Python path below is `scikit-learn/scikit-learn/`. See also `doc/developers/develop.rst`, “Cloning”: copy configuration, not a prior fit. This excludes frozen estimators and warm starts.
+[Pipeline.qnt](Pipeline.qnt) covers the following slice. The source root for every Python path below is `scikit-learn/scikit-learn/`. See also `doc/developers/develop.rst`, “Cloning”: copy configuration, not a prior fit. This excludes frozen estimators and warm starts.
 
-| Python observation | TLA+ boundary | Proposed responsibility inside `priory` |
+| Python observation | Quint boundary | Proposed responsibility inside `priory` |
 | --- | --- | --- |
 | `sklearn/model_selection/_validation.py::cross_val_predict` checks `_check_is_permutation`, clones per split and dispatches `_fit_and_predict`, which slices X/y before fitting. `sklearn/model_selection/tests/test_validation.py::test_cross_validate_return_indices` checks split indices. | `CheckSplit`, `FitIsolation`, `FailureBoundary`: reject duplicate/missing test coverage and overlapping training before fitting. Each fold owns distinct partial state; actions may interleave. | Shared `data` and `split`: align feature/target views with stable IDs before splitting. `classical::model_selection`: construct fresh fits, retain source fold. Enforcing train = test complement here is stricter than the upstream permutation test for custom splitters. |
 | `sklearn/pipeline.py::Pipeline._fit` fits/transforms intermediate steps; `Pipeline.fit` fits the final estimator on their output. `sklearn/preprocessing/_data.py::StandardScaler.fit`, `partial_fit` and `transform` give population variance and reuse learned statistics. | `FitScaler` before `FitOLS`; `FitIsolation` checks training provenance, moments and coefficients independently of scores. | `classical::pipeline` owns composition; `classical::preprocessing` returns fitted statistics; `classical::linear` fits only transformed training rows. A fitted value, not configuration, exposes prediction. |
@@ -43,4 +43,17 @@ Input order is `c,a,e,b,d`, with features `0,2,4,6,8` and targets `1,5,9,13,17`.
 
 The model uses integer means only where exact, symbolic `sigma`, and rational predictions. With centered sum of products `cross` and centered feature sum of squares `norm`, the standardized slope is `cross*sigma/norm`; `sigma` cancels at prediction. This checks the moments and centered outputs separately but cannot detect every mistake in an actual square root, division or numerical solver. It does not simulate SciPy, execute Python or prove all inputs. Missing/constant features, weighting, rank deficiency, stratification, grouped or temporal CV, search/refitting, caching, sparse/multioutput data, metadata routing and classification are outside this slice.
 
-**Required Anneal/Lean obligations before claiming correspondence:** relate the future pure-Rust row views and fitted values to the TLA+ states; prove split disjointness and train-only noninterference for arbitrary changes outside a fixed training set; prove that fitted prediction cannot mutate learned state and width failure precedes arithmetic; prove permutation/scatter inversion and fold provenance for every exact partition. For nonconstant finite data, prove the real-arithmetic standardization/OLS identity and MSE alignment separately from numerical error bounds and overflow handling for the selected `f64` solver. A bounded TLC run is not any of those proofs.
+**Required Anneal/Lean obligations before claiming correspondence:** relate the future pure-Rust row views and fitted values to the Quint states; prove split disjointness and train-only noninterference for arbitrary changes outside a fixed training set; prove that fitted prediction cannot mutate learned state and width failure precedes arithmetic; prove permutation/scatter inversion and fold provenance for every exact partition. For nonconstant finite data, prove the real-arithmetic standardization/OLS identity and MSE alignment separately from numerical error bounds and overflow handling for the selected `f64` solver. A bounded Quint check is not any of those proofs.
+
+## Replay and try to falsify it
+
+Use [the pinned checker procedure](README.md#replaying-the-specifications) with `check_quint Pipeline`. The 16 inputs combine both values of `X[d]`, both request orders and four scenarios. The graph must close at **156 distinct states, depth 9**. A successful path takes eight nonstuttering steps: check the split, scale, fit and predict in each fold, then assemble. Rejection can finish sooner.
+
+Use `check_quint Pipeline edit` for each single change in a fresh copy. Require the named failure, not a syntax error, timeout or count mismatch.
+
+| Change | Distinguishing observation | Detector |
+| --- | --- | --- |
+| In `FitScaler`, replace `Scale(s, Train(s, f))` with `Scale(s, Input)` | Held-out rows enter the fit before any predictions exist. The detector does not depend on a score changing. | `FitIsolation` |
+| In `Predict`, replace `Test(s, f).foldl` with `(if (f == 1) ["b", "d"] else Test(s, f)).foldl` | Reversed requests receive `b,d` instead of `d,b`. | `BatchOrder` |
+| In `Assemble`, replace `out: ordered` with `out: ps` | Concatenating valid batches fails to restore table order. | `RowIdentity` |
+| In `Predict`, replace `Width(s, f) != 1` with `false` | A wrong-width request gets points instead of an error. | `FailureBoundary` |
