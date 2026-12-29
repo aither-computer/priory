@@ -133,6 +133,43 @@ This is **not** another Q1 grade. Use IDs `p q r s t`, features `0 1 2 3 4`, res
 
 Scatter to `p q r s t`: predictions `−3, −1, 1, 8/3, 11/3`, folds `2, 2, 2, 1, 1`. The **per-row out-of-fold MSE** is `(17/9 + 11)/5 = 116/45`. The **equal-fold mean of MSEs** is `(17/18 + 11/3)/2 = 83/36`. Both answer reasonable but different questions. Require the name and scope; do not average means when aggregating rows. For the independent ID-versus-rank discriminator keep [the inverted-pair witness](ClassicalReview.md#c2c3--isolate-fitted-state-and-preserve-row-identity): MSE `200`, not `136`. Q1 still scores only its first fold.
 
+## Design G · score the predictions the caller received
+
+[Proposal for review](https://github.com/aither-computer/priory/issues/12#issuecomment-8187236857). Saving a binary64 prediction batch and scoring it later against the same labels must give the same result bits as scoring inside the evaluation. Use **reported** `p` and supplied `y`, not the exact line before F's final rounding. For example, if the line gives `1/3` and the label equals the nearest binary64 value to `1/3`, the loss is zero. Scoring the hidden rational instead gives a positive loss. This distinction does not revise the exact paper answers above or in Q1.
+
+### Identity and transactional merge
+
+Fix an evaluation revision, prediction and label versions, metric, score scope, expected row IDs and, where applicable, the mapping from ID to fold. Distinguish a selected fold, pooled rows, and equal weight per fold. Choose before reducing. For this proposal each scored ID occurs once. Repeated CV, weights, distributed delivery and importing unauthenticated summaries are outside the claim.
+
+1. Require a nonempty scoring domain, at most `2^64 − 1` rows and nonempty selected folds. Validate prediction and label membership separately, predictions first: check lengths, then scan in supplied order for unknown and repeated IDs and incorrect fold tags. Equal lengths alone do not establish a bijection. Join by ID. In prediction order reject nonfinite predictions then labels **within each pair** before any loss arithmetic. A permuted valid label list cannot change the score.
+2. A shard is a verified subset of that joined domain, not a new scoring request. Keep its membership with its exact statistics. For a merge check scope and revision first, then membership and fold assignment, overlap with accumulated IDs, and checked count capacity before committing. A different shard name does not make a duplicate row new. A valid empty contribution is an identity; it cannot make an empty result scoreable.
+3. Merge by disjoint union and exact addition, retaining per-fold statistics for equal-fold scoring. Reject the whole update on any error; preserve membership, totals, counts and any cached observations. Invalidate a cached result on a successful nonempty update. Finalization is read-only: require complete coverage before division or overflow checks. A failed score cannot publish a partial evaluation or mutate a previously returned batch.
+
+This is a law for summaries derived from validated rows. For a trusted in-process reduction, disjoint ranges of a frozen bijection can witness membership. For arbitrary shards, counts and a digest alone are not a proof of disjointness or of correct arithmetic.
+
+### Exact reductions, one final rounding
+
+Use F's `q` and integer decoding for both binary64 fields. For each matched pair let `P = p/q`, `Y = y/q` be exact signed ticks. Accumulate the nonnegative integer `L = Σ(P − Y)²` and count `n`. Do not round the subtraction, square, shard total or fold mean to binary64. Preserve the exact sum as `q² L`, not a mandatory floating-point SSE field.
+
+| Requested observation | Exact value before conversion |
+| --- | --- |
+| MSE of the declared rows, including a single fold | `q² L / n` |
+| Equal-fold MSE for `K` selected folds | `q² (Σⱼ Lⱼ / nⱼ) / K` |
+| Separate global binary accuracy control | `(tp + tn) / (tp + tn + fp + fn)` |
+
+The accuracy control takes integer classes `0,1` on both sides, not probability thresholds. Apply the same identity and merge laws with four exact nonnegative counts. Retain the individual counts: at `2^54` rows one mistake and no mistakes can both report accuracy `1` after rounding. The [binary model](Metrics.tla) and [atomic merge example](MergeCheck.tla) do not prove the new membership or precision laws.
+
+Round only the requested final ratio using F's nearest-even, gradual-underflow and overflow boundaries. A zero score is `+0`. Reject a requested score at or above `T`; do not reject an unrequested shard or fold just because its separate score would overflow. Equal-fold scoring requires the original fold denominators, not the number of shards. If both scores are requested, check pooled rows first, equal folds second, and publish together or not at all.
+
+**Cost boundary.** Each tick difference has magnitude below `2^2099`. With the stated count cap `L < 2^4262`; the pooled denominator `n × 2^2148` is below `2^2212`. These are mathematical bounds, not a requirement to allocate that width per row. They do not bound the extra work of combining unlike fold denominators. For example, with `d = lcm(n₁,…,nₖ)` use `Σⱼ Lⱼ (d/nⱼ)` over `K d × 2^2148`. Prove the needed widths separately; `d ≤ ∏ⱼ nⱼ ≤ 2^n` is only a loose ceiling. Measure exact reduction, membership checks, peak scratch, and final conversion separately at identical bits and error behavior. Compare many uneven folds to the pooled case. A fixed-size pooled statistic does not imply constant memory for arbitrary membership or equal-fold finalization.
+
+### Distinguishing cases and proof obligations
+
+- For the unequal folds above, both `8/3` and `11/3` round down by `δ = 1/(3 × 2^51)`. The first fold's exact SSE on reported values increases by `Δ = (10/3)δ + 2δ²`. Start from `116/45 + Δ/5` for pooled rows and `83/36 + Δ/4` for equal folds **before** final rounding. The exact paper line and the delivered batch are different oracles.
+- A single pair `(1, 2⁻⁵⁴)` gives `1 − 2⁻⁵³` after squaring the exact difference and rounding. Rounding the subtraction first gives `1`. With residuals `(2^512, 0)` the first square exceeds `M` but pooled MSE is `2^1023`; scoring the first row alone overflows. With `(2⁻⁵³⁷, 0)` the exact mean is `q/2`, rounding to `+0`. With `(2⁻⁵³⁷, 2⁻⁵³⁷, 0)` it rounds to `q`.
+- **SCORE-JOIN.** Fix the five reported predictions and fold tags above. Permute labels alone in all `120` orders. Compare integer reductions against exact ratios of the supplied floats joined by ID. Preserve the inverted-pair control (`200`, not `136`). Duplicate an ID across shards while omitting another: even a correct total count cannot admit it.
+- **SCORE-MERGE.** Assign each of the five IDs independently to one of three named shards, allowing empty shards. For every assignment and delivery permutation compare both binary parenthesizations to a direct joined reduction, including every fold count and sum. Compare to an independent mean of exact row losses, not to the same reducer run twice. Shrink a failure by removing rows while retaining the disputed scope, nonempty folds, and first discrepancy. For rejection retain the prior state and the offending delivery order. Prove disjoint-union associativity, cache preservation on error, checked widths and final rounding separately; arithmetic checks do not exercise a transaction or constitute a proof.
+
 ## Review and falsification plan
 
 | Claim to prove | Independent check or mutation | Boundary still open |
