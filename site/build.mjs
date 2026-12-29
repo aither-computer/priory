@@ -9,6 +9,15 @@ const origin = 'https://priory.land';
 const repo = 'https://github.com/aither-computer/priory';
 const assets = 'dist';
 const pages = new Map();
+const corpus = JSON.parse(readFileSync('../specs/Conformance.json', 'utf8'));
+const vectors = readFileSync('../specs/ScoreMerge.tsv');
+if (corpus.format !== 1 || corpus.scoring.vectors !== 'ScoreMerge.tsv' ||
+    corpus.scoring.sha256 !== createHash('sha256').update(vectors).digest('hex')) {
+  throw new Error('Conformance corpus and scoring vectors must be published at matching revisions.');
+}
+const caseCount = Object.keys(corpus.scoring.prefixes).length +
+  Object.keys(corpus.posterior.cases).length + Object.keys(corpus.training.cases).length;
+
 const targets = JSON.parse(readFileSync('../ci/targets.json', 'utf8'));
 if (targets.length < 41 || new Set(targets).size !== targets.length ||
     !targets.every(t => typeof t === 'string' && /^[a-z0-9_][a-z0-9_.]*(?:-[a-z0-9_.]+)+$/.test(t))) {
@@ -89,7 +98,7 @@ page('/docs/', 'Documentation', 'The design of Priory, its planned Cargo feature
 <ul><li>In <a href="/examples/merge-scores/">scoring</a>, rejecting a batch must leave the next call with exactly the previous rows.</li>
 <li>In <a href="/examples/future-observations/">posterior prediction</a>, replaying supplied noise must preserve which draw produced each observation. That does not test a random number generator.</li>
 <li>In <a href="/examples/resume-training/">training</a>, the same final weight cannot excuse an extra optimizer step.</li></ul>
-<p>Try all eleven cases. Save the <a href="/specs/Conformance.json" download>observation traces (JSON)</a> and <a href="/specs/ScoreMerge.tsv" download>scoring vectors (TSV)</a> together. The <a href="/specs/Conformance.md" download>decoding guide (Markdown)</a> explains the field order, scales and rejection cases.</p>
+<p>Try all ${caseCount} cases. Save the <a href="/specs/Conformance.json" download>observation traces (JSON)</a> and <a href="/specs/ScoreMerge.tsv" download>scoring vectors (TSV)</a> together. The <a href="/specs/Conformance.md" download>decoding guide (Markdown)</a> explains the field order, scales and rejection cases.</p>
 <p>We plan to use <strong>property-based testing</strong>. In the <a href="/examples/train-test-leakage/">pipeline example</a>, change a held-out value from 8 to 800. The prediction for that row may change, but the scaler fitted on the training rows must stay the same. We’ll generate variations, reduce failures to small examples and keep them as regression tests. Finding one counterexample disproves a rule; passing many examples doesn’t prove it.</p>
 <h2 id="run">Run a model</h2>
 <p>Use <a href="https://quint-lang.org/">Quint</a> 0.35.0 with its Rust evaluator 0.8.0 and GNU coreutils. Our <a href="${repo}#pick-up-the-factory-on-another-machine">development environment</a> pins these tools. Save <a href="/specs/Pipeline.qnt" download>Pipeline.qnt</a> and <a href="/specs/Finite.qnt" download>Finite.qnt</a> together in a fresh directory. From that directory, run:</p>
@@ -140,12 +149,6 @@ const models = readdirSync('../specs').filter(file => file.endsWith('.qnt') && f
 if (models.sort().join() !== examples.map(e => e.model).sort().join()) throw new Error('Every Quint model needs a matching worked example.');
 rmSync(assets, { force: true, recursive: true });
 cpSync('assets', assets, { recursive: true });
-const corpus = JSON.parse(readFileSync('../specs/Conformance.json', 'utf8'));
-const vectors = readFileSync('../specs/ScoreMerge.tsv');
-if (corpus.format !== 1 || corpus.scoring.vectors !== 'ScoreMerge.tsv' ||
-    corpus.scoring.sha256 !== createHash('sha256').update(vectors).digest('hex')) {
-  throw new Error('Conformance corpus and scoring vectors must be published at matching revisions.');
-}
 for (const file of ['Conformance.json', 'ScoreMerge.tsv', 'Conformance.md']) {
   cpSync(`../specs/${file}`, join(assets, 'specs', file));
 }
